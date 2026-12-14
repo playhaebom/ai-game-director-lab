@@ -684,6 +684,62 @@
     .btn-full    { width: 100%; }
     .nav-footer  { display: flex; justify-content: space-between; gap: 10px; margin-top: 2px; }
 
+    /* ===== 해봄EDU 공통 푸터 (전 단계 하단 상시 표시) ===== */
+    .haebom-footer {
+      margin-top: auto;
+      padding: 20px 16px 26px;
+      border-top: 1px solid var(--line);
+      background: #f8f9fc;
+      text-align: center;
+      color: #475569;
+    }
+    .hb-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-bottom: 9px;
+    }
+    .hb-logo {
+      font-size: 20px;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: #1d2939;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+    }
+    .hb-logo strong { font-weight: 900; }
+    .hb-logo span { font-weight: 300; letter-spacing: 0.01em; color: #334155; }
+    .hb-div {
+      width: 2px;
+      height: 16px;
+      background: #86d5c4;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .hb-slogan {
+      font-size: 13.2px;
+      font-weight: 850;
+      color: #1f3b4d;
+      letter-spacing: -0.02em;
+    }
+    .hb-copy {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.65;
+      color: #64748b;
+      font-weight: 500;
+    }
+    .hb-copy strong {
+      display: block;
+      margin-top: 1px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+    }
+
     /* ===== TOAST & GEMINI SIM ===== */
     .toast {
       position: fixed; top: 74px; left: 50%; transform: translateX(-50%) translateY(-10px);
@@ -1485,6 +1541,19 @@
           </div>
         </section>
       </main>
+
+      <!-- 해봄EDU 브랜드 푸터 (모든 단계 하단 상시 표시) -->
+      <footer class="haebom-footer">
+        <div class="hb-brand-row">
+          <span class="hb-logo"><strong>해봄</strong><span>EDU</span></span>
+          <span class="hb-div" aria-hidden="true"></span>
+          <span class="hb-slogan">보고·그리고·들으며 스스로 탐구하는 멀티모달 AI·SW 교육콘텐츠</span>
+        </div>
+        <p class="hb-copy">
+          본 「AI 인디게임 디렉터 랩」 웹 앱의 디자인·구성과 교육용 콘텐츠 저작권은 해봄EDU에 있습니다.
+          <strong>(무단 복제 상업적 재배포 금지)</strong>
+        </p>
+      </footer>
     </div>
 
     <!-- ==================== RIGHT: SIMULATED GEMINI CANVAS ==================== -->
@@ -2668,7 +2737,7 @@
 
           <!-- 공식 하단 인증 푸터 -->
           <div class="gdd-footer">
-            <span>2027 중등 신산업 진로체험 · AI 인디게임 디렉터 랩 공식 산출물</span>
+            <span>2027 중등 신산업 진로체험 · AI 인디게임 디렉터 랩 · © 해봄EDU</span>
             <span class="gdd-stamp">✓ 프로토타입 기획·개발 완료 인증</span>
           </div>
         </div>
