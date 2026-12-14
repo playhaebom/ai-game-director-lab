@@ -1,0 +1,2824 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="중학생이 직접 게임 규칙을 설계하고 Gemini Canvas로 웹 미니게임을 제작·테스트·출시하는 신산업 진로체험 대시보드">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AI 인디게임 디렉터 랩 — 중등 신산업 진로체험">
+  <meta property="og:description" content="게임 기획부터 AI 제작, 플레이테스트, 움직이는 홀로그램 카드 GIF 및 게임기획서 PDF 발급까지 한 번에!">
+  <title>AI 인디게임 디렉터 랩 — 중등 신산업 진로체험</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e03152'/%3E%3Cstop offset='1' stop-color='%23ff6b4a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='13' y='21' width='38' height='22' rx='11' fill='%23fff'/%3E%3Cpath d='M24 27v10M19 32h10' stroke='%23171c28' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='39' cy='29' r='2.5' fill='%230084d4'/%3E%3Ccircle cx='44' cy='34' r='2.5' fill='%23f03e5e'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --white: #ffffff;
+      --ink: #171c28;
+      --muted: #5a647a;
+      --line: #dfe5f0;
+
+      /* 6단계 고유 컬러 시스템 (상단 카드 ↔ 하단 긴 배너 100% 통일) */
+      --s1: #3b5bdb; --s1-grad: linear-gradient(125deg, #364fc7 0%, #4c6ef5 100%); --s1-soft: #edf2ff; --s1-bd: #bac8ff;
+      --s2: #0ca678; --s2-grad: linear-gradient(125deg, #099268 0%, #12b886 100%); --s2-soft: #e6fcf5; --s2-bd: #96f2d7;
+      --s3: #7048e8; --s3-grad: linear-gradient(125deg, #6741d9 0%, #845ef7 100%); --s3-soft: #f3f0ff; --s3-bd: #d0bfff;
+      --s4: #0084d4; --s4-grad: linear-gradient(125deg, #0072b5 0%, #0099e5 100%); --s4-soft: #e7f5ff; --s4-bd: #a5d8ff;
+      --s5: #e86a00; --s5-grad: linear-gradient(125deg, #d95d00 0%, #f59f00 100%); --s5-soft: #fff4e6; --s5-bd: #ffd8a8;
+      --s6: #f03e5e; --s6-grad: linear-gradient(125deg, #e03152 0%, #ff4d6d 100%); --s6-soft: #fff0f3; --s6-bd: #ffc2d1;
+
+      --coral: #f03e5e;
+      --sky: #0084d4;
+      --mint: #0ca678;
+      --gold: #f59f00;
+      --purple: #7048e8;
+      --radius: 18px;
+      --radius-sm: 12px;
+      --shadow: 0 8px 24px rgba(23, 28, 40, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-size: 15px;
+      line-height: 1.56;
+      word-break: keep-all;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(0, 132, 212, 0.35);
+      outline-offset: 2px;
+    }
+
+    /* ===== SPLIT-SCREEN STAGE ===== */
+    .stage { min-height: 100vh; display: flex; justify-content: center; }
+    .stage.sim-split {
+      display: grid;
+      grid-template-columns: minmax(450px, 1fr) minmax(420px, 1fr);
+      height: 100vh;
+      overflow: hidden;
+    }
+    .app-pane {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .stage.sim-split .app-pane {
+      max-width: none;
+      height: 100vh;
+      overflow-y: auto;
+      border-right: 2px solid var(--line);
+    }
+
+    /* ===== HEADER ===== */
+    .top-stripe {
+      height: 5px;
+      background: linear-gradient(90deg, var(--s1) 0%, var(--s2) 20%, var(--s3) 40%, var(--s4) 60%, var(--s5) 80%, var(--s6) 100%);
+    }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: var(--s6-grad);
+      color: #fff; display: grid; place-items: center; font-size: 19px; flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(240, 62, 94, 0.25);
+    }
+    .brand-title { font-size: 15.5px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* 심플 카드 등급 배지 (v2 장점 반영) */
+    .rank-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 900;
+      border: 1.5px solid var(--line); background: #f1f5f9; color: var(--ink);
+      transition: all 0.25s ease;
+    }
+    .rank-pill.r-R { background: #e0f2fe; border-color: #38bdf8; color: #0369a1; }
+    .rank-pill.r-SR { background: linear-gradient(135deg,#e2e8f0,#f8fafc); border-color: #64748b; color: #1e293b; }
+    .rank-pill.r-SSR { background: linear-gradient(135deg,#fef08a,#f59e0b); border-color: #d97706; color: #451a03; }
+    .rank-pill.r-LEGEND {
+      background: linear-gradient(110deg, #ff3b5c, #f59e0b, #10b981, #0095e5, #8b5cf6);
+      background-size: 220% 220%; animation: holoShift 3.5s ease infinite;
+      border-color: #fff; color: #fff; box-shadow: 0 3px 12px rgba(124, 58, 237, 0.32);
+    }
+    @keyframes holoShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .chip-btn {
+      border: 1.5px solid var(--line); background: var(--white); color: var(--muted);
+      padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 800; white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .chip-btn:hover { border-color: var(--sky); color: var(--sky); background: var(--s4-soft); }
+    .chip-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .chip-btn.danger:hover { border-color: var(--coral); color: var(--coral); background: var(--s6-soft); }
+    @media (max-width: 960px) { #btnSimSplit { display: none; } }
+
+    /* ===== 6단계 고유 컬러 스텝퍼 (요구사항 1, 2, 3) ===== */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+      padding: 8px 14px 10px;
+      background: #fafbfe;
+      border-top: 1px solid #eef2f8;
+    }
+    .step-btn {
+      border: 1.8px solid var(--line);
+      background: var(--white);
+      border-radius: 12px;
+      padding: 7px 5px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: all 0.15s ease;
+      min-width: 0;
+    }
+    .step-btn:hover { transform: translateY(-1px); filter: brightness(0.98); }
+
+    .step-num {
+      font-size: 10.5px; font-weight: 900; width: 22px; height: 22px;
+      border-radius: 99px; display: grid; place-items: center; color: #fff;
+      transition: all 0.15s ease;
+    }
+    .step-name {
+      font-size: 11.2px; font-weight: 850; letter-spacing: -0.03em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+
+    /* 각 단계별 고유 색상 (비활성: 연한 파스텔 카드 / 활성: 하단 긴 배너와 100% 동일!) */
+    .step-btn[data-step="0"] { background: var(--s1-soft); border-color: var(--s1-bd); color: #2b44b0; }
+    .step-btn[data-step="0"] .step-num { background: var(--s1); }
+    .step-btn[data-step="0"].active { background: var(--s1-grad); border-color: var(--s1); color: #fff; box-shadow: 0 5px 14px rgba(59,91,219,0.28); }
+
+    .step-btn[data-step="1"] { background: var(--s2-soft); border-color: var(--s2-bd); color: #087f5b; }
+    .step-btn[data-step="1"] .step-num { background: var(--s2); }
+    .step-btn[data-step="1"].active { background: var(--s2-grad); border-color: var(--s2); color: #fff; box-shadow: 0 5px 14px rgba(12,166,120,0.28); }
+
+    .step-btn[data-step="2"] { background: var(--s3-soft); border-color: var(--s3-bd); color: #5f3dc4; }
+    .step-btn[data-step="2"] .step-num { background: var(--s3); }
+    .step-btn[data-step="2"].active { background: var(--s3-grad); border-color: var(--s3); color: #fff; box-shadow: 0 5px 14px rgba(112,72,232,0.28); }
+
+    .step-btn[data-step="3"] { background: var(--s4-soft); border-color: var(--s4-bd); color: #0069a8; }
+    .step-btn[data-step="3"] .step-num { background: var(--s4); }
+    .step-btn[data-step="3"].active { background: var(--s4-grad); border-color: var(--s4); color: #fff; box-shadow: 0 5px 14px rgba(0,132,212,0.28); }
+
+    .step-btn[data-step="4"] { background: var(--s5-soft); border-color: var(--s5-bd); color: #c45400; }
+    .step-btn[data-step="4"] .step-num { background: var(--s5); }
+    .step-btn[data-step="4"].active { background: var(--s5-grad); border-color: var(--s5); color: #fff; box-shadow: 0 5px 14px rgba(232,106,0,0.28); }
+
+    .step-btn[data-step="5"] { background: var(--s6-soft); border-color: var(--s6-bd); color: #c92a48; }
+    .step-btn[data-step="5"] .step-num { background: var(--s6); }
+    .step-btn[data-step="5"].active { background: var(--s6-grad); border-color: var(--s6); color: #fff; box-shadow: 0 5px 14px rgba(240,62,94,0.28); }
+
+    .step-btn.active .step-num { background: rgba(255, 255, 255, 0.25); color: #fff; border: 1.5px solid rgba(255,255,255,0.65); }
+
+    /* ===== WORKSPACE ===== */
+    .workspace { padding: 16px 16px 48px; display: flex; flex-direction: column; gap: 15px; }
+    .step-panel { display: none; flex-direction: column; gap: 15px; animation: fadeSlide 0.2s ease; }
+    .step-panel.active { display: flex; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== 긴 미션 배너 (상단 메뉴 카드와 100% 동일 색상 + 한 줄 정렬) ===== */
+    .mission-banner {
+      border-radius: var(--radius);
+      padding: 15px 18px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+    .mission-banner.theme-1 { background: var(--s1-grad); }
+    .mission-banner.theme-2 { background: var(--s2-grad); }
+    .mission-banner.theme-3 { background: var(--s3-grad); }
+    .mission-banner.theme-4 { background: var(--s4-grad); }
+    .mission-banner.theme-5 { background: var(--s5-grad); }
+    .mission-banner.theme-6 { background: var(--s6-grad); }
+
+    .mission-copy { min-width: 0; flex: 1; }
+    .mission-kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 850; padding: 3px 10px;
+      border-radius: 99px; background: rgba(255, 255, 255, 0.2); margin-bottom: 6px;
+    }
+    .mission-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      line-height: 1.35;
+    }
+    .mission-desc {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.92);
+      line-height: 1.45;
+    }
+    .where-badge {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      border-radius: 13px;
+      padding: 8px 11px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 850;
+      line-height: 1.35;
+    }
+
+    /* ===== CARDS & COLOR-CODED SECTION ACCENTS (요구사항 5, 6) ===== */
+    .card {
+      background: var(--white);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    /* 섹션 카드 차별화 클래스 */
+    .card.accent-indigo { border: 2px solid #bac8ff; border-top: 5px solid var(--s1); background: linear-gradient(180deg, #fafbff 0%, #ffffff 32%); }
+    .card.accent-purple { border: 2px solid #d0bfff; border-top: 5px solid var(--s3); background: linear-gradient(180deg, #fbfaff 0%, #ffffff 32%); }
+    .card.accent-sky    { border: 2px solid #a5d8ff; border-top: 5px solid var(--s4); background: linear-gradient(180deg, #f5fbff 0%, #ffffff 32%); }
+    .card.accent-amber  { border: 2px solid #ffd8a8; border-top: 5px solid var(--s5); background: linear-gradient(180deg, #fffaf2 0%, #ffffff 32%); }
+    .card.accent-coral  { border: 2px solid #ffc2d1; border-top: 5px solid var(--s6); background: linear-gradient(180deg, #fff5f7 0%, #ffffff 32%); }
+    .card.accent-mint   { border: 2px solid #96f2d7; border-top: 5px solid var(--s2); background: linear-gradient(180deg, #f2fdf9 0%, #ffffff 32%); }
+    .card.accent-dark   { border: 2px solid #cbd5e1; border-top: 5px solid #171c28; background: linear-gradient(180deg, #f8fafc 0%, #ffffff 32%); }
+
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px;
+    }
+    .card-title {
+      margin: 0; font-size: 15.5px; font-weight: 900; letter-spacing: -0.02em;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .pill {
+      font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px;
+      background: #f1f4f9; color: var(--muted); white-space: nowrap;
+    }
+    .pill.coral { background: var(--s6-soft); color: var(--s6); }
+    .pill.sky { background: var(--s4-soft); color: var(--s4); }
+    .pill.mint { background: var(--s2-soft); color: #087f5b; }
+    .pill.gold { background: var(--s5-soft); color: #c45400; }
+    .pill.purple { background: var(--s3-soft); color: var(--s3); }
+    .pill.indigo { background: var(--s1-soft); color: var(--s1); }
+
+    /* ===== 3단계 & 5단계 내부 서브 섹션 컬러 박스 (요구사항 5, 6 핵심!) ===== */
+    .sub-box {
+      border-radius: 14px;
+      padding: 12px 13px;
+      border: 1.5px solid var(--line);
+      border-left-width: 5px;
+      display: grid;
+      gap: 8px;
+    }
+    .sub-box.sub-sky    { background: #f2faff; border-color: #bae6fd; border-left-color: #0084d4; }
+    .sub-box.sub-mint   { background: #effdf6; border-color: #a7f3d0; border-left-color: #0ca678; }
+    .sub-box.sub-pink   { background: #fff2f5; border-color: #fecdd3; border-left-color: #f03e5e; }
+    .sub-box.sub-purple { background: #f7f4ff; border-color: #ddd6fe; border-left-color: #7048e8; }
+    .sub-box.sub-amber  { background: #fff9eb; border-color: #fde68a; border-left-color: #e86a00; }
+
+    .sub-label {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      font-size: 13px; font-weight: 900; color: var(--ink);
+    }
+    .sub-tag {
+      font-size: 11px; font-weight: 850; padding: 2px 8px; border-radius: 6px; color: #fff;
+    }
+    .sub-sky .sub-tag    { background: #0084d4; }
+    .sub-mint .sub-tag   { background: #0ca678; }
+    .sub-pink .sub-tag   { background: #f03e5e; }
+    .sub-purple .sub-tag { background: #7048e8; }
+    .sub-amber .sub-tag  { background: #e86a00; }
+    .sub-hint { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+
+    /* 서브박스별 선택된 옵션 버튼 색도 통일! */
+    .opt-group { display: flex; flex-wrap: wrap; gap: 7px; }
+    .opt-pill {
+      border: 1.5px solid rgba(23, 28, 40, 0.14);
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12.8px;
+      font-weight: 800;
+      transition: all 0.13s ease;
+    }
+    .opt-pill:hover { transform: translateY(-1px); border-color: var(--ink); }
+    .opt-pill.selected { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .sub-sky .opt-pill.selected    { background: #0084d4; border-color: #0084d4; color: #fff; box-shadow: 0 3px 10px rgba(0,132,212,0.25); }
+    .sub-mint .opt-pill.selected   { background: #0ca678; border-color: #0ca678; color: #fff; box-shadow: 0 3px 10px rgba(12,166,120,0.25); }
+    .sub-pink .opt-pill.selected   { background: #f03e5e; border-color: #f03e5e; color: #fff; box-shadow: 0 3px 10px rgba(240,62,94,0.25); }
+    .sub-purple .opt-pill.selected { background: #7048e8; border-color: #7048e8; color: #fff; box-shadow: 0 3px 10px rgba(112,72,232,0.25); }
+
+    /* ===== STEP 1: GENRE CARDS ===== */
+    .genre-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .genre-card {
+      border: 2px solid var(--line); background: #fcfdff; border-radius: 14px;
+      padding: 13px; text-align: left; display: flex; flex-direction: column; gap: 5px;
+      transition: all 0.14s ease;
+    }
+    .genre-card:hover { border-color: var(--s1); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(59,91,219,0.1); }
+    .genre-card.selected { border-color: var(--s1); background: var(--s1-soft); box-shadow: 0 6px 18px rgba(59,91,219,0.15); }
+    .genre-top { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+    .genre-card.selected .genre-top { color: var(--s1); }
+    .genre-name { font-size: 15px; font-weight: 900; letter-spacing: -0.02em; }
+    .genre-desc { font-size: 12.2px; color: var(--muted); line-height: 1.4; }
+    .genre-example {
+      margin-top: 3px; font-size: 11.5px; font-weight: 750; color: var(--ink);
+      background: rgba(255,255,255,0.9); border: 1px solid var(--line);
+      border-radius: 8px; padding: 4px 8px; display: inline-block; align-self: flex-start;
+    }
+
+    /* ===== STEP 2: SAFETY PLEDGE ===== */
+    .pledge-list { display: grid; gap: 9px; }
+    .pledge-item {
+      width: 100%; border: 2px solid var(--line); background: #fcfdff; border-radius: 14px;
+      padding: 13px 14px; text-align: left; display: grid; grid-template-columns: 28px minmax(0, 1fr);
+      gap: 11px; align-items: start; transition: all 0.14s ease;
+    }
+    .pledge-item:hover { border-color: var(--s2); }
+    .pledge-item.checked { border-color: var(--s2); background: var(--s2-soft); }
+    .pledge-box {
+      width: 26px; height: 26px; border-radius: 8px; border: 2px solid #cbd5e1;
+      background: #fff; display: grid; place-items: center; font-size: 14px; font-weight: 900; margin-top: 1px;
+    }
+    .pledge-item.checked .pledge-box { background: var(--s2); border-color: var(--s2); color: #fff; }
+    .pledge-item b { display: block; font-size: 14.5px; margin-bottom: 2px; }
+    .pledge-item small { font-size: 12.5px; color: var(--muted); }
+
+    /* ===== FORMS ===== */
+    .form-grid { display: grid; gap: 11px; }
+    .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 850; margin-bottom: 5px; color: var(--ink); }
+    .field label span { font-weight: 600; color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+    .input, .textarea {
+      width: 100%; border: 1.5px solid var(--line); border-radius: var(--radius-sm);
+      padding: 9px 12px; background: #fff; font-size: 14px; font-weight: 600;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+    .input::placeholder, .textarea::placeholder { color: #8c96ab; font-weight: 500; }
+    .input:focus, .textarea:focus { outline: none; border-color: var(--sky); box-shadow: 0 0 0 3px rgba(0,132,212,0.14); }
+    .input.invalid {
+      border-color: var(--coral) !important; background: #fff5f7 !important;
+      box-shadow: 0 0 0 3px rgba(240, 62, 94, 0.18) !important;
+      animation: shake 0.32s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    .req-star { color: var(--coral); font-weight: 900; margin-left: 3px; font-size: 14px; }
+
+    /* ===== STEP 3 MINI PREVIEW ===== */
+    .mini-screen {
+      border-radius: 16px; padding: 14px; border: 3px solid #1e293b;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .ms-hud {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 850; padding-bottom: 8px; border-bottom: 1px dashed rgba(255,255,255,0.25);
+    }
+    .ms-stage {
+      min-height: 104px; border-radius: 11px; background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18); padding: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 5px;
+    }
+    .ms-title { font-size: 18px; font-weight: 900; }
+    .ms-goal { font-size: 12.5px; opacity: 0.92; }
+    .ms-ctrl {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 4px;
+      font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,0.28);
+    }
+
+    /* ===== STEP 4: PROMPT ===== */
+    .prompt-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .lg-badge { font-size: 11.5px; font-weight: 850; padding: 3px 9px; border-radius: 7px; border: 1px solid currentColor; }
+    .lg-p { color: #1d4ed8; background: #eff6ff; }
+    .lg-c { color: #b45309; background: #fffbeb; }
+    .lg-t { color: #be123c; background: #fff1f2; }
+    .lg-f { color: #047857; background: #ecfdf5; }
+    .prompt-box {
+      background: #f8fafd; border: 1.5px solid var(--line); border-radius: 13px;
+      padding: 13px; font-size: 13.2px; line-height: 1.65; white-space: pre-wrap;
+      max-height: 240px; overflow-y: auto; color: #1e293b;
+    }
+    .check-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .chk-card {
+      border: 1.5px solid var(--line); background: #f8fafd; border-radius: 11px;
+      padding: 10px; font-size: 12.5px; font-weight: 800; display: flex; align-items: center; gap: 7px; text-align: left;
+    }
+    .chk-card.checked { background: var(--s2-soft); border-color: var(--s2); color: #087f5b; }
+    .chk-dot {
+      width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid #94a3b8;
+      background: #fff; display: grid; place-items: center; font-size: 11px; flex-shrink: 0;
+    }
+    .chk-card.checked .chk-dot { background: var(--s2); border-color: var(--s2); color: #fff; }
+
+    /* ===== STEP 5: 눈에 확 띄는 플레이테스트 & 밸런스 섹션들 (요구사항 6) ===== */
+    .playtest-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    .round-box {
+      background: #ffffff; border: 1.8px solid #fde68a; border-radius: 13px; padding: 10px; text-align: center;
+      box-shadow: 0 3px 10px rgba(245, 159, 0, 0.08);
+    }
+    .round-box label { display: block; font-size: 12px; font-weight: 900; color: #b45309; margin-bottom: 6px; }
+    .round-box input {
+      width: 100%; text-align: center; font-size: 16px; font-weight: 900;
+      border: 1.5px solid #fcd34d; border-radius: 9px; padding: 7px; background: #fffdf5;
+    }
+
+    .diff-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .diff-btn {
+      border: 2px solid var(--line); background: #fff; border-radius: 13px; padding: 11px 8px;
+      text-align: center; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      transition: all 0.14s ease;
+    }
+    .diff-btn:hover { transform: translateY(-1px); }
+    .diff-btn span { font-size: 22px; }
+    .diff-btn b { font-size: 13px; font-weight: 900; }
+    .diff-btn small { font-size: 11px; color: var(--muted); }
+    .diff-btn.selected.easy { border-color: var(--s4); background: var(--s4-soft); box-shadow: 0 4px 12px rgba(0,132,212,0.16); }
+    .diff-btn.selected.good { border-color: var(--s2); background: var(--s2-soft); box-shadow: 0 4px 12px rgba(12,166,120,0.16); }
+    .diff-btn.selected.hard { border-color: var(--s6); background: var(--s6-soft); box-shadow: 0 4px 12px rgba(240,62,94,0.16); }
+
+    .diagnosis-box {
+      background: linear-gradient(140deg, #151b2c 0%, #232d47 100%);
+      color: #fff; border-radius: var(--radius); padding: 16px;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 10px 26px rgba(0, 132, 212, 0.18);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .diag-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 900; color: #fde047;
+    }
+    .diag-msg { font-size: 13px; color: #e2e8f0; }
+    .diag-prompt {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px; padding: 11px 12px; font-size: 12.8px; line-height: 1.55; white-space: pre-wrap; color: #fff;
+    }
+
+    .compare-bar {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center;
+      background: #ffffff; border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .patch-log { display: grid; gap: 6px; }
+    .patch-row {
+      display: flex; align-items: center; gap: 8px;
+      background: #ffffff; border: 1.5px solid #d1fae5; border-radius: 10px; padding: 8px 11px; font-size: 12.5px;
+    }
+    .patch-ver {
+      font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 99px;
+      background: var(--s2); color: #fff; flex-shrink: 0;
+    }
+
+    /* ===== STEP 6: 포켓몬 스타일 3D 홀로그램 카드 굿즈 (v2 핵심 장점 깔끔 통합) ===== */
+    .capture-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px;
+      background: #f5f3ff; border: 2px dashed #a78bfa; border-radius: 14px; padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .capture-strip.dragover { background: #ede9fe; border-color: var(--s3); }
+
+    .holo-stage {
+      background: radial-gradient(circle at 50% 25%, #262d42 0%, #121622 100%);
+      border-radius: 18px; padding: 20px 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 11px;
+      perspective: 1100px;
+    }
+    .tcg-hint {
+      font-size: 11.5px; color: #cbd5e1; font-weight: 700;
+      background: rgba(255,255,255,0.08); padding: 4px 12px; border-radius: 99px;
+    }
+    .tcg-card {
+      width: 100%; max-width: 344px; aspect-ratio: 63 / 88;
+      border-radius: 20px; padding: 11px; position: relative;
+      transform-style: preserve-3d; transition: transform 0.14s ease-out;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.52); user-select: none; overflow: hidden;
+    }
+    .tcg-card.rank-NORMAL, .tcg-card.rank-R { background: linear-gradient(145deg, #38bdf8, #1d4ed8 55%, #0ea5e9); }
+    .tcg-card.rank-SR { background: linear-gradient(135deg, #f8fafc, #94a3b8 45%, #e2e8f0 70%, #64748b); }
+    .tcg-card.rank-SSR { background: linear-gradient(135deg, #fef08a, #f59e0b 45%, #fde047 72%, #b45309); }
+    .tcg-card.rank-LEGEND {
+      background: linear-gradient(125deg, #ff3b5c, #fbbf24, #34d399, #38bdf8, #a855f7, #ff3b5c);
+      background-size: 260% 260%; animation: holoShift 4s ease infinite;
+      box-shadow: 0 22px 48px rgba(139, 92, 246, 0.45), 0 0 24px rgba(56, 189, 248, 0.3);
+    }
+    .tcg-foil {
+      position: absolute; inset: 0; border-radius: 20px; pointer-events: none; z-index: 6;
+      opacity: 0; mix-blend-mode: color-dodge;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.65) 0%, rgba(168,85,247,0.28) 28%, rgba(56,189,248,0.2) 52%, transparent 72%);
+      transition: opacity 0.2s ease;
+    }
+    .tcg-card:hover .tcg-foil { opacity: 0.9; }
+    .tcg-card.rank-LEGEND .tcg-foil { opacity: 0.42; }
+    .tcg-card.rank-LEGEND:hover .tcg-foil { opacity: 1; }
+
+    .tcg-inner {
+      width: 100%; height: 100%; background: linear-gradient(175deg, #1a2133 0%, #111623 100%);
+      border-radius: 13px; padding: 11px 12px; color: #fff;
+      display: flex; flex-direction: column; gap: 7px; position: relative; z-index: 2;
+      border: 1.5px solid rgba(255,255,255,0.22);
+    }
+    .tcg-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .tcg-top-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .tcg-rank-tag {
+      font-size: 10px; font-weight: 950; padding: 2px 7px; border-radius: 6px;
+      background: #f59e0b; color: #111; flex-shrink: 0;
+    }
+    .tcg-card.rank-LEGEND .tcg-rank-tag { background: linear-gradient(90deg, #ff3b5c, #fbbf24, #34d399, #38bdf8); color: #fff; }
+    .tcg-title { font-size: 16px; font-weight: 900; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tcg-hp { font-size: 12px; font-weight: 900; color: #fde047; white-space: nowrap; flex-shrink: 0; }
+
+    .tcg-art {
+      width: 100%; aspect-ratio: 16 / 10; border-radius: 9px; overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.35); position: relative;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .tcg-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tcg-art-badge {
+      position: absolute; bottom: 6px; left: 6px; font-size: 9.5px; font-weight: 850;
+      padding: 2px 7px; border-radius: 99px; background: rgba(15,23,42,0.82); color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .tcg-safe-badge {
+      position: absolute; top: 6px; right: 6px; font-size: 9px; font-weight: 900;
+      padding: 2px 6px; border-radius: 6px; background: rgba(12,166,120,0.92); color: #fff;
+    }
+
+    .tcg-stats {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px;
+      background: rgba(255,255,255,0.06); border-radius: 8px; padding: 6px 8px;
+    }
+    .tcg-stat-lbl { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 800; color: #cbd5e1; }
+    .tcg-bar { height: 5px; background: rgba(255,255,255,0.14); border-radius: 99px; overflow: hidden; margin-top: 2px; }
+    .tcg-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #38bdf8, #34d399); }
+
+    .tcg-skills { display: flex; flex-direction: column; gap: 5px; flex: 1; justify-content: center; }
+    .tcg-skill {
+      background: rgba(255,255,255,0.05); border-left: 2.5px solid #38bdf8;
+      border-radius: 0 7px 7px 0; padding: 4px 7px;
+    }
+    .tcg-skill.patch { border-left-color: #fbbf24; }
+    .tcg-skill b { display: block; font-size: 10px; color: #93c5fd; }
+    .tcg-skill.patch b { color: #fde047; }
+    .tcg-skill span {
+      display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+      font-size: 10.8px; color: #f1f5f9; font-weight: 600;
+    }
+    .tcg-footer {
+      border-top: 1px dashed rgba(255,255,255,0.22); padding-top: 6px;
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 6px;
+    }
+    .tcg-cert-left small { display: block; font-size: 8.8px; color: #94a3b8; font-weight: 700; }
+    .tcg-cert-left b { font-size: 12px; font-weight: 900; color: #fff; }
+    .tcg-job-pill {
+      display: inline-block; font-size: 9.5px; font-weight: 900; padding: 2px 7px;
+      border-radius: 6px; background: rgba(56,189,248,0.22); border: 1px solid #38bdf8; color: #bae6fd;
+    }
+    .tcg-serial { display: block; font-size: 8.5px; font-family: monospace; color: #94a3b8; margin-top: 2px; text-align: right; }
+
+    .role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .role-card {
+      border: 1.5px solid var(--line); background: #f8fafd; border-radius: 12px; padding: 10px 11px; text-align: left;
+    }
+    .role-card b { display: block; font-size: 13px; font-weight: 900; }
+    .role-card small { font-size: 11.5px; color: var(--muted); }
+    .role-card.selected { background: var(--s6); color: #fff; border-color: var(--s6); }
+    .role-card.selected small { color: rgba(255,255,255,0.9); }
+
+    .filename-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #f1f5f9; border: 1.5px solid var(--line); border-radius: 11px;
+      padding: 10px 12px; font-family: "Consolas", monospace; font-size: 12.5px; font-weight: 800;
+    }
+
+    /* ===== 6단계 패들렛 산출물 3종 (한 줄씩 한 칸 레이아웃) ===== */
+    .submit-list { display: grid; gap: 10px; }
+    .submit-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: #ffffff; border: 1.8px solid var(--line); border-left-width: 5px;
+      border-radius: 14px; padding: 12px 14px;
+      box-shadow: 0 3px 10px rgba(23, 28, 40, 0.04);
+    }
+    .submit-row.row-html { border-color: #bae6fd; border-left-color: var(--s4); background: #f7fcff; }
+    .submit-row.row-card { border-color: #ffc2d1; border-left-color: var(--s6); background: #fff7f9; }
+    .submit-row.row-pdf  { border-color: #cbd5e1; border-left-color: var(--ink); background: #f8fafc; }
+
+    .submit-left { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+    .submit-num {
+      width: 28px; height: 28px; border-radius: 99px; color: #fff;
+      font-size: 13px; font-weight: 900; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .row-html .submit-num { background: var(--s4); }
+    .row-card .submit-num { background: var(--s6); }
+    .row-pdf  .submit-num { background: var(--ink); }
+
+    .submit-info { min-width: 0; }
+    .submit-title { font-size: 14px; font-weight: 900; color: var(--ink); line-height: 1.3; }
+    .submit-sub {
+      font-size: 11.8px; color: var(--muted); font-weight: 650; margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .submit-code {
+      display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 6px;
+      background: #e7f5ff; border: 1px solid #a5d8ff; color: #0069a8;
+      font-family: "Consolas", monospace; font-size: 11.8px; font-weight: 800; max-width: 100%;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .submit-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .btn-sm { padding: 9px 13px; font-size: 13px; border-radius: 10px; }
+    @media (max-width: 580px) {
+      .submit-row { flex-direction: column; align-items: stretch; }
+      .submit-actions { justify-content: flex-end; }
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      border: 0; border-radius: 13px; padding: 12px 16px; font-size: 14.5px; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.03); }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { background: var(--s6); color: #fff; box-shadow: 0 6px 16px rgba(240,62,94,0.24); }
+    .btn.indigo  { background: var(--s1); color: #fff; box-shadow: 0 6px 16px rgba(59,91,219,0.24); }
+    .btn.mint    { background: var(--s2); color: #fff; box-shadow: 0 6px 16px rgba(12,166,120,0.24); }
+    .btn.purple  { background: var(--s3); color: #fff; box-shadow: 0 6px 16px rgba(112,72,232,0.24); }
+    .btn.sky     { background: var(--s4); color: #fff; box-shadow: 0 6px 16px rgba(0,132,212,0.24); }
+    .btn.amber   { background: var(--s5); color: #fff; box-shadow: 0 6px 16px rgba(232,106,0,0.24); }
+    .btn.dark    { background: var(--ink); color: #fff; }
+    .btn.ghost   { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+    .btn-full    { width: 100%; }
+    .nav-footer  { display: flex; justify-content: space-between; gap: 10px; margin-top: 2px; }
+
+    /* ===== TOAST & GEMINI SIM ===== */
+    .toast {
+      position: fixed; top: 74px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 99px;
+      font-size: 13px; font-weight: 800; box-shadow: 0 10px 24px rgba(0,0,0,0.24);
+      opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 100; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .gem-sim { display: none; background: #131314; color: #e3e3e3; height: 100vh; overflow-y: auto; flex-direction: column; }
+    .stage.sim-split .gem-sim { display: flex; }
+    .gem-top { padding: 13px 18px; border-bottom: 1px solid #2b2b30; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
+    .gem-body { flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .gem-card { background: #1c1d21; border: 1px dashed #454a57; border-radius: 14px; padding: 15px; display: flex; flex-direction: column; gap: 8px; }
+    .gem-ta {
+      width: 100%; min-height: 170px; background: #111215; color: #d8e6ff;
+      border: 1px solid #303440; border-radius: 10px; padding: 11px; font-size: 12.5px; line-height: 1.55; resize: vertical;
+    }
+    .gem-stage {
+      flex: 1; background: radial-gradient(circle at 50% 20%, #202636, #13151b);
+      border: 1px solid #2d3342; border-radius: 14px; padding: 20px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px;
+    }
+
+    @media (max-width: 580px) {
+      .stepper { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .genre-grid, .row-2, .role-grid, .check-3, .playtest-grid, .diff-grid { grid-template-columns: 1fr; }
+    }
+
+    #printReport { display: none; }
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-sizing: border-box !important;
+      }
+      html, body {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        font-size: 10.5px !important;
+        line-height: 1.42 !important;
+      }
+      .stage, .toast { display: none !important; }
+      #printReport {
+        display: block !important;
+        width: 100% !important;
+        color: #161c2c;
+      }
+
+      .gdd-page {
+        width: 100%;
+        max-width: 186mm;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .gdd-page > * { width: 100%; max-width: 100%; min-width: 0; }
+
+      .gdd-topbar {
+        height: 4px;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #3b5bdb 0%, #0ca678 25%, #7048e8 50%, #0084d4 75%, #f03e5e 100%);
+      }
+      .gdd-header {
+        background: #161c2c;
+        color: #fff;
+        border-radius: 10px;
+        padding: 12px 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+      .gdd-header > div { min-width: 0; }
+      .gdd-kicker {
+        font-size: 9.2px;
+        font-weight: 700;
+        color: #93c5fd;
+        letter-spacing: 0.03em;
+        margin-bottom: 3px;
+      }
+      .gdd-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+      }
+      .gdd-docmeta {
+        text-align: right;
+        font-size: 9.2px;
+        color: #cbd5e1;
+        line-height: 1.48;
+        flex-shrink: 0;
+      }
+      .gdd-rank-chip {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 99px;
+        font-size: 9.8px;
+        font-weight: 900;
+        background: #f59e0b;
+        color: #111;
+        margin-bottom: 3px;
+      }
+      .gdd-rank-chip.LEGEND { background: linear-gradient(90deg, #ff3b5c, #f59e0b, #10b981, #38bdf8); color: #fff; }
+      .gdd-rank-chip.SR { background: #e2e8f0; color: #1e293b; }
+
+      .gdd-sec-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border-bottom: 1.8px solid #161c2c;
+        padding-bottom: 3px;
+        margin-bottom: 6px;
+      }
+      .gdd-sec-title {
+        font-size: 11.6px;
+        font-weight: 900;
+        color: #161c2c;
+        letter-spacing: -0.02em;
+        min-width: 0;
+      }
+      .gdd-sec-num {
+        display: inline-block;
+        background: #161c2c;
+        color: #fff;
+        font-size: 9.2px;
+        font-weight: 900;
+        padding: 1px 6px;
+        border-radius: 4px;
+        margin-right: 5px;
+      }
+      .gdd-sec-sub { font-size: 9.2px; color: #64748b; font-weight: 700; flex-shrink: 0; }
+
+      .gdd-table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 10px;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+      }
+      .gdd-table th, .gdd-table td {
+        border: 1px solid #cbd5e1;
+        padding: 5px 7px;
+        text-align: left;
+        vertical-align: middle;
+      }
+      .gdd-table th {
+        background: #f1f5f9;
+        color: #334155;
+        font-weight: 850;
+        width: 19%;
+      }
+      .gdd-table td { color: #0f172a; font-weight: 600; }
+
+      .gdd-grid-main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 56mm;
+        gap: 9px;
+        align-items: stretch;
+      }
+      .gdd-grid-main .gdd-table th { width: 22%; }
+      .gdd-grid-test {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+        gap: 9px;
+        align-items: stretch;
+      }
+
+      .gdd-side-card {
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        background: linear-gradient(160deg, #1b2236 0%, #101522 100%);
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-width: 0;
+      }
+      .gdd-card-cap {
+        font-size: 8.4px;
+        font-weight: 850;
+        color: #cbd5e1;
+        letter-spacing: 0.02em;
+      }
+      .gdd-holo-img {
+        width: 50mm;
+        height: auto;
+        aspect-ratio: 63 / 88;
+        display: block;
+        border-radius: 6px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      }
+
+      .gdd-safe-row { display: flex; gap: 4px; flex-wrap: wrap; }
+      .gdd-safe-pill {
+        font-size: 8.8px; font-weight: 800; padding: 2px 6px; border-radius: 99px;
+        background: #ecfdf5; border: 1px solid #86efac; color: #065f46;
+      }
+
+      .gdd-score-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; font-size: 10px; }
+      .gdd-score-tbl th { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; padding: 4px 2px; font-weight: 850; }
+      .gdd-score-tbl td { border: 1px solid #fed7aa; padding: 6px 2px; font-weight: 900; font-size: 11.5px; }
+      .gdd-score-tbl td.best { background: #fef3c7; color: #92400e; }
+
+      .gdd-patch-box {
+        border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 9px; background: #f8fafc;
+        display: flex; flex-direction: column; gap: 4px; font-size: 9.8px; min-width: 0;
+        word-break: break-word;
+      }
+      .gdd-patch-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .gdd-ver {
+        background: #161c2c; color: #fff; font-size: 8.8px; font-weight: 900;
+        padding: 1px 6px; border-radius: 4px; flex-shrink: 0;
+      }
+
+      .gdd-pctf-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .gdd-pctf-card {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fff;
+        min-width: 0;
+      }
+      .gdd-pctf-hd {
+        padding: 3px 8px;
+        font-size: 9.6px;
+        font-weight: 900;
+        color: #fff;
+      }
+      .gdd-pctf-card.p .gdd-pctf-hd { background: #2563eb; }
+      .gdd-pctf-card.c .gdd-pctf-hd { background: #d97706; }
+      .gdd-pctf-card.t .gdd-pctf-hd { background: #e11d48; }
+      .gdd-pctf-card.f .gdd-pctf-hd { background: #059669; }
+      .gdd-pctf-bd {
+        padding: 6px 8px;
+        font-size: 9.4px;
+        line-height: 1.44;
+        color: #1e293b;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+      }
+
+      .gdd-reflect {
+        border: 1px solid #cbd5e1;
+        border-left: 4px solid #7048e8;
+        border-radius: 8px;
+        background: #faf8ff;
+        padding: 8px 11px;
+        word-break: break-word;
+      }
+      .gdd-role-tag {
+        display: inline-block;
+        background: #7048e8;
+        color: #fff;
+        font-size: 9.6px;
+        font-weight: 900;
+        padding: 2px 8px;
+        border-radius: 5px;
+        margin-bottom: 3px;
+      }
+
+      .gdd-footer {
+        margin-top: 4px;
+        border-top: 1.5px solid #cbd5e1;
+        padding-top: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 9.2px;
+        color: #64748b;
+        font-weight: 700;
+      }
+      .gdd-stamp {
+        border: 1.5px solid #0ca678;
+        color: #087f5b;
+        background: #ecfdf5;
+        padding: 2px 9px;
+        border-radius: 6px;
+        font-weight: 900;
+        font-size: 9.2px;
+        flex-shrink: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast">복사 완료! 오른쪽 Gemini에 붙여넣으세요 →</div>
+
+  <div class="stage" id="stage">
+    <!-- ==================== LEFT: 6단계 AI 인디게임 디렉터 랩 ==================== -->
+    <div class="app-pane">
+      <div class="top-stripe"></div>
+      <header class="header">
+        <div class="header-top">
+          <div class="brand">
+            <div class="brand-icon">🎮</div>
+            <div>
+              <div class="brand-title">AI 인디게임 디렉터 랩</div>
+              <div class="brand-sub">신산업 진로체험 · 게임 기획·제작·카드 굿즈 대시보드</div>
+            </div>
+          </div>
+          <div class="header-actions">
+            <span class="rank-pill" id="headerRankPill">🃏 NORMAL</span>
+            <button class="chip-btn" id="btnSimSplit" type="button">↔ 분할화면 보기</button>
+            <button class="chip-btn danger" id="btnReset" type="button">처음부터</button>
+          </div>
+        </div>
+
+        <nav class="stepper" aria-label="게임 제작 6단계">
+          <button class="step-btn active" data-step="0" type="button"><span class="step-num">1</span><span class="step-name">장르 선택</span></button>
+          <button class="step-btn" data-step="1" type="button"><span class="step-num">2</span><span class="step-name">안전 약속</span></button>
+          <button class="step-btn" data-step="2" type="button"><span class="step-num">3</span><span class="step-name">규칙 설계</span></button>
+          <button class="step-btn" data-step="3" type="button"><span class="step-num">4</span><span class="step-name">게임 제작</span></button>
+          <button class="step-btn" data-step="4" type="button"><span class="step-num">5</span><span class="step-name">테스트·밸런스</span></button>
+          <button class="step-btn" data-step="5" type="button"><span class="step-num">6</span><span class="step-name">게임 출시</span></button>
+        </nav>
+      </header>
+
+      <main class="workspace">
+        <!-- ==================== STEP 1: 장르 선택 ==================== -->
+        <section class="step-panel active" id="step0">
+          <div class="mission-banner theme-1">
+            <div class="mission-copy">
+              <div class="mission-kicker">STEP 1 · 게임 디렉터 시작</div>
+              <h1 class="mission-title">오늘 출시할 나의 첫 미니게임 장르와 제목을 정해볼까요?</h1>
+              <p class="mission-desc">장르를 고르면 아래 칸에 예시 힌트(플레이스홀더)가 바뀝니다. 예시를 보고 내 아이디어를 직접 써 보세요!</p>
+            </div>
+            <div class="where-badge">💻 지금 작업<br>왼쪽 대시보드</div>
+          </div>
+
+          <div class="card accent-indigo">
+            <div class="card-head">
+              <h2 class="card-title">1. 게임 장르 선택하기</h2>
+              <span class="pill indigo">5개 장르 + 직접 기획</span>
+            </div>
+            <div class="genre-grid" id="genreGrid"></div>
+          </div>
+
+          <div class="card accent-sky">
+            <div class="card-head">
+              <h2 class="card-title">2. 내 게임 이름과 한 줄 소개</h2>
+              <span class="pill coral">필수 입력 (*)</span>
+            </div>
+            <div class="form-grid">
+              <div class="row-2">
+                <div class="field">
+                  <label for="gameTitle">게임 제목<span class="req-star">*</span></label>
+                  <input class="input" id="gameTitle" placeholder="예: 우주 쓰레기 대청소">
+                </div>
+                <div class="field">
+                  <label for="gameHero">주인공 / 캐릭터<span class="req-star">*</span></label>
+                  <input class="input" id="gameHero" placeholder="예: 미니 청소 로봇">
+                </div>
+              </div>
+              <div class="field">
+                <label for="gameConcept">한 줄 소개<span class="req-star">*</span> <span>친구에게 소개할 문장</span></label>
+                <input class="input" id="gameConcept" placeholder="예: 떨어지는 운석을 피하며 우주 쓰레기를 모으는 60초 아케이드 게임">
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-footer">
+            <span></span>
+            <button class="btn mint" type="button" onclick="goStep(1)">2단계 · 안전 약속으로 이동 →</button>
+          </div>
+        </section>
+
+        <!-- ==================== STEP 2: 안전 약속 ==================== -->
+        <section class="step-panel" id="step1">
+          <div class="mission-banner theme-2">
+            <div class="mission-copy">
+              <div class="mission-kicker">STEP 2 · 안전 약속 &amp; 게임 윤리</div>
+              <h1 class="mission-title">멋진 게임 디렉터의 첫 조건, 안전한 게임 3가지 약속!</h1>
+              <p class="mission-desc">모두 체크하면 출시 카드에 [✓ 안전인증] 마크가 새겨집니다.</p>
+            </div>
+            <div class="where-badge">🛡️ 안전 체크<br>3개 모두 확인</div>
+          </div>
+
+          <div class="card accent-mint">
+            <div class="card-head">
+              <h2 class="card-title">안전한 인디게임 설계 3대 약속</h2>
+              <span class="pill mint" id="pledgeBadge">0/3 완료</span>
+            </div>
+            <div class="pledge-list">
+              <button type="button" class="pledge-item" data-pledge="0">
+                <span class="pledge-box"></span>
+                <div>
+                  <b>1. 폭력·혐오·비하 없는 즐거운 테마로 만들어요</b>
+                  <small>누군가를 놀리거나 불쾌하게 만드는 표현 대신, 모두가 웃으며 즐길 수 있는 주제를 사용합니다.</small>
+                </div>
+              </button>
+              <button type="button" class="pledge-item" data-pledge="1">
+                <span class="pledge-box"></span>
+                <div>
+                  <b>2. 사행성(도박·현질 유도) 없는 공정한 규칙을 세워요</b>
+                  <small>운에만 맡기는 뽑기나 과도한 중독 장치 대신, 실력과 순발력으로 성취감을 느끼게 설계합니다.</small>
+                </div>
+              </button>
+              <button type="button" class="pledge-item" data-pledge="2">
+                <span class="pledge-box"></span>
+                <div>
+                  <b>3. 저작권과 개인정보를 지키는 AI 안전 원칙을 따라요</b>
+                  <small>친구 이름·연락처 같은 개인정보를 프롬프트에 넣지 않고, 내 아이디어로 오리지널 게임을 만듭니다.</small>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="nav-footer">
+            <button class="btn ghost" type="button" onclick="goStep(0)">← 이전</button>
+            <button class="btn purple" type="button" id="btnAfterPledge">3단계 · 규칙 설계로 이동 →</button>
+          </div>
+        </section>
+
+        <!-- ==================== STEP 3: 규칙 설계 (서브 섹션 컬러 구분 강화!) ==================== -->
+        <section class="step-panel" id="step2">
+          <div class="mission-banner theme-3">
+            <div class="mission-copy">
+              <div class="mission-kicker">STEP 3 · 게임 기획서(GDD) 작성</div>
+              <h1 class="mission-title">게임의 핵심 규칙 4가지를 설계하세요!</h1>
+              <p class="mission-desc">조작법·분위기·목표·점수 규칙을 고르면 아래 미니 게임 화면이 실시간으로 바뀝니다.</p>
+            </div>
+            <div class="where-badge">📐 기획서 작성<br>실시간 미리보기</div>
+          </div>
+
+          <!-- 섹션 1: 조작 방법 & 화면 분위기 (3개 서브카드를 각기 다른 색 테두리·바탕으로 명확 분리!) -->
+          <div class="card accent-sky">
+            <div class="card-head">
+              <h2 class="card-title">1. 조작 방법 &amp; 화면 분위기</h2>
+              <span class="pill sky">클릭해서 선택</span>
+            </div>
+            <div class="form-grid">
+              <div class="sub-box sub-sky">
+                <div class="sub-label"><span class="sub-tag">🕹️ 조작 방법</span><span class="sub-hint">플레이어가 게임을 움직이는 방식</span></div>
+                <div class="opt-group" id="ctrlOptions"></div>
+              </div>
+              <div class="sub-box sub-mint">
+                <div class="sub-label"><span class="sub-tag">🎨 게임 화면 분위기</span><span class="sub-hint">비주얼 테마</span></div>
+                <div class="opt-group" id="themeOptions"></div>
+              </div>
+              <div class="sub-box sub-pink">
+                <div class="sub-label"><span class="sub-tag">❤️ 목숨 / 제한시간 설정</span><span class="sub-hint">게임 종료 기준</span></div>
+                <div class="opt-group" id="lifeOptions"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 섹션 2: 핵심 규칙 (보라색 카드 + 내부 입력 그룹별 컬러 강조, 4칸 모두 필수!) -->
+          <div class="card accent-purple">
+            <div class="card-head">
+              <h2 class="card-title">2. 핵심 규칙 (목표 · 점수 · 게임오버 · 특수 요소)</h2>
+              <span class="pill coral">4칸 모두 필수 (*)</span>
+            </div>
+            <div class="form-grid">
+              <div class="sub-box sub-purple">
+                <div class="sub-label"><span class="sub-tag">🎯 클리어 / 플레이 목표</span><span class="req-star">*</span><span class="sub-hint">예시 힌트를 보고 직접 입력해 주세요</span></div>
+                <input class="input" id="ruleGoal" placeholder="예: 60초 동안 운석을 피해 우주 쓰레기를 최대한 많이 수거하기">
+              </div>
+              <div class="row-2">
+                <div class="sub-box sub-mint">
+                  <div class="sub-label"><span class="sub-tag">➕ 점수 규칙</span><span class="req-star">*</span><span class="sub-hint">점수가 오르는 조건</span></div>
+                  <input class="input" id="ruleScore" placeholder="예: 일반 쓰레기 +10점, 황금 별 +50점">
+                </div>
+                <div class="sub-box sub-pink">
+                  <div class="sub-label"><span class="sub-tag">💥 게임오버 조건</span><span class="req-star">*</span><span class="sub-hint">위험·종료 규칙</span></div>
+                  <input class="input" id="ruleOver" placeholder="예: 운석에 3번 부딪히면 게임오버">
+                </div>
+              </div>
+              <div class="sub-box sub-amber">
+                <div class="sub-label"><span class="sub-tag">✨ 특수 재미 요소</span><span class="req-star">*</span><span class="sub-hint">아이템·콤보·속도 상승 등</span></div>
+                <input class="input" id="ruleSpecial" placeholder="예: 20초마다 운석 속도가 빨라지고, 가끔 방패 아이템이 떨어짐">
+              </div>
+            </div>
+          </div>
+
+          <!-- 섹션 3: 미리보기 -->
+          <div class="card accent-dark">
+            <div class="card-head">
+              <h2 class="card-title">3. 내 게임 화면 구성 미리보기</h2>
+              <span class="pill coral">LIVE PREVIEW</span>
+            </div>
+            <div class="mini-screen" id="miniScreen">
+              <div class="ms-hud"><span>SCORE 000</span><span id="msLife">❤️❤️❤️</span></div>
+              <div class="ms-stage">
+                <div style="font-size:32px;" id="msEmoji">🚀</div>
+                <div class="ms-title" id="msTitle">우주 쓰레기 대청소</div>
+                <div class="ms-goal" id="msGoal">60초 동안 운석을 피해 우주 쓰레기를 수거하기</div>
+                <div class="ms-ctrl" id="msCtrl">⌨️ 키보드 방향키 + 터치 버튼</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-footer">
+            <button class="btn ghost" type="button" onclick="goStep(1)">← 이전</button>
+            <button class="btn sky" type="button" onclick="goStep(3)">4단계 · 게임 제작으로 이동 →</button>
+          </div>
+        </section>
+
+        <!-- ==================== STEP 4: 게임 제작 ==================== -->
+        <section class="step-panel" id="step3">
+          <div class="mission-banner theme-4">
+            <div class="mission-copy">
+              <div class="mission-kicker">STEP 4 · 오른쪽 Gemini Canvas 작업</div>
+              <h1 class="mission-title">프롬프트를 복사해 오른쪽 Gemini Canvas에서 게임을 만드세요!</h1>
+              <p class="mission-desc">설계한 규칙이 P-C-T-F 구조로 자동 완성되었습니다. 복사 후 오른쪽 창에 Ctrl+V 하세요.</p>
+            </div>
+            <div class="where-badge">✨ 지금 작업<br>오른쪽 Gemini</div>
+          </div>
+
+          <div class="card accent-sky">
+            <div class="card-head">
+              <h2 class="card-title">1. 자동 완성된 게임 제작 프롬프트</h2>
+              <span class="pill sky">P-C-T-F 구조</span>
+            </div>
+            <div class="prompt-legend">
+              <span class="lg-badge lg-p">P 역할(게임 개발자)</span>
+              <span class="lg-badge lg-c">C 맥락(장르·테마)</span>
+              <span class="lg-badge lg-t">T 과업(규칙·조작)</span>
+              <span class="lg-badge lg-f">F 형식(단일 HTML 게임)</span>
+            </div>
+            <div class="prompt-box" id="buildPromptBox"></div>
+            <div style="margin-top:12px;">
+              <button class="btn sky btn-full" type="button" id="btnCopyBuild">
+                📋 게임 제작 프롬프트 복사 → 오른쪽 Gemini에 붙여넣기
+              </button>
+            </div>
+          </div>
+
+          <div class="card accent-mint">
+            <div class="card-head">
+              <h2 class="card-title">2. 1차 게임 생성 확인 (3개 체크 시 카드 SR 승급!)</h2>
+              <span class="pill mint" id="buildChkBadge">0/3 확인</span>
+            </div>
+            <div class="check-3">
+              <button type="button" class="chk-card" data-bchk="0"><span class="chk-dot"></span>Canvas 모드 켬</button>
+              <button type="button" class="chk-card" data-bchk="1"><span class="chk-dot"></span>게임 화면 생성됨</button>
+              <button type="button" class="chk-card" data-bchk="2"><span class="chk-dot"></span>시작 버튼 눌림</button>
+            </div>
+          </div>
+
+          <div class="nav-footer">
+            <button class="btn ghost" type="button" onclick="goStep(2)">← 이전</button>
+            <button class="btn amber" type="button" onclick="goStep(4)">5단계 · 테스트·밸런스로 이동 →</button>
+          </div>
+        </section>
+
+        <!-- ==================== STEP 5: 테스트·밸런스 (각 섹션별 시각 효과 대폭 강화!) ==================== -->
+        <section class="step-panel" id="step4">
+          <div class="mission-banner theme-5">
+            <div class="mission-copy">
+              <div class="mission-kicker">STEP 5 · 게임 QA &amp; 밸런스 튜닝</div>
+              <h1 class="mission-title">오른쪽 게임을 직접 3판 해보고 난이도와 버그를 잡아보세요!</h1>
+              <p class="mission-desc">플레이 데이터를 기록하고 수정하면 맞춤형 밸런스 패치와 함께 카드가 SSR 등급으로 진화합니다.</p>
+            </div>
+            <div class="where-badge">🕹️ 양쪽 함께<br>플레이 + 기록</div>
+          </div>
+
+          <!-- 섹션 1: 앰버 골드 3판 점수판 -->
+          <div class="card accent-amber">
+            <div class="card-head">
+              <h2 class="card-title">1. 나의 3판 플레이테스트 기록표</h2>
+              <span class="pill gold" id="bestScoreBadge">🏆 최고 기록: -</span>
+            </div>
+            <div class="playtest-grid">
+              <div class="round-box"><label for="score1">🎮 1판 점수</label><input type="number" id="score1" placeholder="예: 40"></div>
+              <div class="round-box"><label for="score2">🎮 2판 점수</label><input type="number" id="score2" placeholder="예: 90"></div>
+              <div class="round-box"><label for="score3">🎮 3판 점수</label><input type="number" id="score3" placeholder="예: 120"></div>
+            </div>
+          </div>
+
+          <!-- 섹션 2: 코랄/보라 난이도 & 개선 포인트 -->
+          <div class="card accent-coral">
+            <div class="card-head">
+              <h2 class="card-title">2. 체감 난이도 진단 &amp; 개선할 점 고르기</h2>
+              <span class="pill coral">밸런스 체크</span>
+            </div>
+            <div class="form-grid">
+              <div class="sub-box sub-pink">
+                <div class="sub-label"><span class="sub-tag">⚖️ 체감 난이도</span><span class="sub-hint">3판 해본 느낌을 고르세요</span></div>
+                <div class="diff-grid">
+                  <button type="button" class="diff-btn easy" data-diff="easy"><span>😴</span><b>너무 쉬움</b><small>긴장감·속도 높이기</small></button>
+                  <button type="button" class="diff-btn good" data-diff="good"><span>🔥</span><b>딱 적당함</b><small>연출·재미 요소 강화</small></button>
+                  <button type="button" class="diff-btn hard" data-diff="hard"><span>😵</span><b>너무 어려움</b><small>속도 완화·보너스 추가</small></button>
+                </div>
+              </div>
+
+              <div class="sub-box sub-purple">
+                <div class="sub-label"><span class="sub-tag">🛠️ 추가 개선 항목</span><span class="sub-hint">복수 선택 가능</span></div>
+                <div class="opt-group" id="fixChipGroup"></div>
+              </div>
+
+              <div class="sub-box sub-sky">
+                <div class="sub-label"><span class="sub-tag">🐞 직접 발견한 버그·아이디어 (선택)</span></div>
+                <input class="input" id="customFix" placeholder="예: 게임오버 후 다시하기 버튼이 안 눌려요 / 캐릭터를 더 크게 해줘">
+              </div>
+            </div>
+          </div>
+
+          <!-- 섹션 3: 네온 블루 테두리 다크 처방전 콘솔 -->
+          <div class="diagnosis-box">
+            <div class="diag-head">
+              <span id="diagTitle">🎯 밸런스 패치 처방전 (v1.1)</span>
+              <span id="patchCountPill">패치 기록 0회</span>
+            </div>
+            <div class="diag-msg" id="diagMsg">체감 난이도를 선택하면 게임 밸런스를 맞추는 수정 프롬프트가 자동으로 준비됩니다.</div>
+            <div class="diag-prompt" id="patchPromptBox"></div>
+            <div class="row-2">
+              <button class="btn sky" type="button" id="btnCopyPatch">📋 밸런스 수정 프롬프트 복사</button>
+              <button class="btn mint" type="button" id="btnLogPatch">✅ 수정 반영 완료 (SSR 승급)</button>
+            </div>
+          </div>
+
+          <div class="nav-footer">
+            <button class="btn ghost" type="button" onclick="goStep(3)">← 이전</button>
+            <button class="btn primary" type="button" onclick="goStep(5)">6단계 · 게임 출시 &amp; 카드 굿즈 발급 →</button>
+          </div>
+        </section>
+
+        <!-- ==================== STEP 6: 게임 출시 + 포켓몬 스타일 홀로그램 카드 굿즈 ==================== -->
+        <section class="step-panel" id="step5">
+          <div class="mission-banner theme-6">
+            <div class="mission-copy">
+              <div class="mission-kicker">STEP 6 · 게임 출시 &amp; 홀로그램 카드 굿즈</div>
+              <h1 class="mission-title">축하합니다! 나의 첫 인디게임 출시 &amp; 디렉터 카드 완성 🎉</h1>
+              <p class="mission-desc">내 게임 화면을 카드에 넣어 움직이는 홀로그램 카드(GIF)로 저장하고 패들렛에 자랑하세요!</p>
+            </div>
+            <div class="where-badge">🏆 최종 단계<br>굿즈·3종 저장</div>
+          </div>
+
+          <div class="card accent-coral">
+            <div class="card-head">
+              <h2 class="card-title">1. 게임 디렉터 정보 &amp; 신산업 직업 선택</h2>
+              <span class="pill">공용 PC 미저장 🔒</span>
+            </div>
+            <div class="form-grid">
+              <div class="row-2">
+                <div class="field">
+                  <label for="makerClass">학교 / 학년·반·번호</label>
+                  <input class="input" id="makerClass" placeholder="예: 해봄중 1-3-05">
+                </div>
+                <div class="field">
+                  <label for="makerName">디렉터 이름</label>
+                  <input class="input" id="makerName" placeholder="예: 김지민">
+                </div>
+              </div>
+              <div class="field">
+                <label>오늘 가장 흥미로웠던 게임 신산업 직업</label>
+                <div class="role-grid" id="roleGrid"></div>
+              </div>
+              <div class="field">
+                <label for="makerReflection">개발자 한 줄 회고 <span>직접 기획하고 밸런스를 고쳐보며 느낀 점</span></label>
+                <input class="input" id="makerReflection" placeholder="예: 처음엔 너무 어려웠는데 직접 3판 해보고 속도를 고치니 훨씬 재밌어졌다!">
+              </div>
+            </div>
+          </div>
+
+          <!-- 포켓몬 카드 스타일 홀로그램 굿즈 섹션 (v2 장점 그대로!) -->
+          <div class="card accent-purple">
+            <div class="card-head">
+              <h2 class="card-title">2. 나만의 홀로그램 게임 디렉터 카드 굿즈</h2>
+              <span class="pill purple" id="artStatusPill">포토카드 63×88mm 규격</span>
+            </div>
+
+            <!-- 초간단 게임 화면 캡처 붙여넣기 바 -->
+            <div class="capture-strip" id="captureStrip" tabindex="0">
+              <div style="font-size:12.5px;font-weight:800;color:#4c1d95;">
+                📸 <b>내 게임 실행 화면 넣기</b> <span style="font-weight:600;color:#6d28d9;">(캡처 후 Ctrl+V 붙여넣기 or 파일 선택 → ✨ LEGEND 해금!)</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="chip-btn" type="button" id="btnUploadImg" style="border-color:#7048e8;color:#7048e8;">📁 이미지 선택</button>
+                <button class="chip-btn" type="button" id="btnSampleArt">✨ 샘플 화면 체험</button>
+                <button class="chip-btn danger" type="button" id="btnClearArt" style="display:none;">지우기</button>
+              </div>
+              <input type="file" id="fileImgInput" accept="image/*" style="display:none;">
+            </div>
+
+            <div class="holo-stage">
+              <div class="tcg-hint">✨ 카드 위에 마우스를 움직이면 3D 홀로그램 광택이 반짝입니다!</div>
+              <div class="tcg-card rank-NORMAL" id="tcgCard">
+                <div class="tcg-foil"></div>
+                <div class="tcg-inner">
+                  <div class="tcg-top">
+                    <div class="tcg-top-left">
+                      <span class="tcg-rank-tag" id="tcgRankTag">NORMAL</span>
+                      <span class="tcg-title" id="tcgTitle">우주 쓰레기 대청소</span>
+                    </div>
+                    <span class="tcg-hp" id="tcgBest">NEW</span>
+                  </div>
+
+                  <div class="tcg-art" id="tcgArtBox">
+                    <div style="text-align:center;padding:8px;" id="tcgArtFallback">
+                      <div style="font-size:46px;" id="tcgEmoji">🚀</div>
+                      <div style="font-size:10.5px;color:#cbd5e1;font-weight:700;">위에서 게임 화면을 넣으면 카드 아트로 변신!</div>
+                    </div>
+                    <img id="tcgArtImg" alt="게임 스크린샷" style="display:none;">
+                    <span class="tcg-art-badge" id="tcgGenreBadge">🚀 피하기 &amp; 먹기</span>
+                    <span class="tcg-safe-badge" id="tcgSafeBadge" style="display:none;">✓ 안전인증</span>
+                  </div>
+
+                  <div class="tcg-stats" id="tcgStats"></div>
+
+                  <div class="tcg-skills">
+                    <div class="tcg-skill">
+                      <b>★ 핵심 게임 규칙</b>
+                      <span id="tcgSkill1">60초 동안 운석을 피해 우주 쓰레기 수거</span>
+                    </div>
+                    <div class="tcg-skill patch">
+                      <b>⚡ 밸런스 패치 이력</b>
+                      <span id="tcgSkill2">v1.0 최초 프로토타입 완성</span>
+                    </div>
+                  </div>
+
+                  <div class="tcg-footer">
+                    <div class="tcg-cert-left">
+                      <small id="tcgSchool">2027 신산업 프로토타입 개발 인증</small>
+                      <b id="tcgMaker">이름을 입력해 주세요</b>
+                    </div>
+                    <div>
+                      <span class="tcg-job-pill" id="tcgJob">게임 기획자</span>
+                      <span class="tcg-serial" id="tcgSerial">#2027-IND-101</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="font-size:11.5px;color:#cbd5e1;text-align:center;" id="rankUpgradeTip"></div>
+            </div>
+          </div>
+
+          <div class="card accent-mint">
+            <div class="card-head">
+              <h2 class="card-title">3. 반 패들렛 제출용 산출물 3종</h2>
+              <span class="pill mint">친구들과 서로 플레이!</span>
+            </div>
+            <div class="submit-list">
+              <!-- 1칸: 웹앱 게임 HTML 파일 -->
+              <div class="submit-row row-html">
+                <div class="submit-left">
+                  <span class="submit-num">1</span>
+                  <div class="submit-info">
+                    <div class="submit-title">제미나이 캔버스에서 다운로드 한 웹앱 게임 HTML 파일</div>
+                    <span class="submit-code" id="fileNameOut">1-3-05_김지민_우주쓰레기대청소.html</span>
+                  </div>
+                </div>
+                <div class="submit-actions">
+                  <button class="btn sky btn-sm" type="button" id="btnCopyFn">📋 파일명 복사</button>
+                </div>
+              </div>
+
+              <!-- 2칸: 게임출시 홀로그램카드 -->
+              <div class="submit-row row-card">
+                <div class="submit-left">
+                  <span class="submit-num">2</span>
+                  <div class="submit-info">
+                    <div class="submit-title">게임출시 홀로그램카드</div>
+                    <div class="submit-sub">부드럽게 회전하며 반짝이는 움직이는 홀로그램 GIF · 패들렛 전시용</div>
+                  </div>
+                </div>
+                <div class="submit-actions">
+                  <button class="btn primary btn-sm" type="button" id="btnDownloadGif">✨ 움직이는 GIF 저장</button>
+                </div>
+              </div>
+
+              <!-- 3칸: 게임기획서 PDF -->
+              <div class="submit-row row-pdf">
+                <div class="submit-left">
+                  <span class="submit-num">3</span>
+                  <div class="submit-info">
+                    <div class="submit-title">게임기획서 PDF</div>
+                    <div class="submit-sub">장르·규칙 설계·플레이테스트·진로 회고 1장 요약</div>
+                  </div>
+                </div>
+                <div class="submit-actions">
+                  <button class="btn dark btn-sm" type="button" id="btnPrintPdf">📄 게임기획서 PDF</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-footer">
+            <button class="btn ghost" type="button" onclick="goStep(4)">← 5단계로 돌아가기</button>
+            <span></span>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ==================== RIGHT: SIMULATED GEMINI CANVAS ==================== -->
+    <aside class="gem-sim" aria-label="오른쪽 Gemini Canvas 미리보기">
+      <div class="gem-top">
+        <span>✨ Gemini <span style="color:#7dd3fc;">Canvas</span> <span style="font-size:11px;color:#94a3b8;margin-left:6px;">(실제 수업 시 게임 실행 화면)</span></span>
+        <span style="font-size:11px;color:#fda4af;">50:50 분할화면 미리보기</span>
+      </div>
+      <div class="gem-body">
+        <div class="gem-card">
+          <div style="font-size:12px;font-weight:800;color:#7dd3fc;">📥 왼쪽에서 복사한 게임 제작 / 밸런스 수정 프롬프트</div>
+          <textarea class="gem-ta" id="simGemTa" placeholder="왼쪽 4단계 [프롬프트 복사] 또는 5단계 [밸런스 수정 프롬프트 복사]를 누르면 여기에 자동으로 내용이 들어옵니다."></textarea>
+        </div>
+        <div class="gem-stage">
+          <div style="font-size:44px;" id="simEmoji">🎮</div>
+          <div style="font-size:17px;font-weight:900;color:#fff;" id="simTitle">오른쪽 Gemini Canvas 게임 실행 화면</div>
+          <div style="font-size:13px;color:#94a3b8;max-width:340px;line-height:1.6;">
+            학생들은 이 오른쪽 창에서 <b>미니게임을 직접 3판 플레이</b>하고,<br>
+            멋진 장면을 캡처해 왼쪽 6단계 홀로그램 카드에 바로 붙여넣습니다.
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <canvas id="tcgExportCanvas" width="756" height="1056" style="display:none;"></canvas>
+  <div id="printReport"></div>
+
+  <script>
+    /* ==================== DATA ==================== */
+    const GENRES = [
+      { id: 'dodge', emoji: '🚀', tag: '순발력 · 아케이드', name: '피하기 & 먹기',
+        desc: '장애물을 피하며 아이템을 모아 최고 점수를 노리는 클래식 아케이드', example: '예: 우주 쓰레기 대청소',
+        title: '우주 쓰레기 대청소', hero: '미니 청소 로봇', concept: '떨어지는 운석을 피해 우주 쓰레기를 수거하는 60초 아케이드 게임',
+        ctrl: '키보드 방향키 + 화면 터치 버튼', theme: '우주·사이버 네온', life: '목숨 3개 (하트)',
+        goal: '60초 동안 운석을 피해 우주 쓰레기를 최대한 많이 모으기', score: '일반 쓰레기 +10점, 황금 별 +50점',
+        over: '운석에 3번 부딪히거나 시간이 끝나면 종료', special: '20초마다 운석 속도가 조금씩 빨라지고, 가끔 방패 아이템 등장' },
+      { id: 'timing', emoji: '⚡', tag: '리듬 · 타이밍', name: '원버튼 타이밍',
+        desc: '움직이는 게이지나 박자에 맞춰 정확한 순간에 클릭하는 집중력 게임', example: '예: 전설의 붕어빵 타이밍',
+        title: '전설의 붕어빵 타이밍', hero: '동네 붕어빵 달인', concept: '노릇하게 익은 황금 구간에 딱 맞춰 뒤집는 타이밍 액션 게임',
+        ctrl: '스페이스바 또는 화면 클릭 1개', theme: '따뜻한 픽셀 레트로', life: '목숨 3개 (하트)',
+        goal: '연속 퍼펙트 콤보로 붕어빵 20개를 완벽하게 구워내기', score: 'PERFECT +30점(콤보 배수), GOOD +10점',
+        over: '3번 태우거나 놓치면 영업 종료', special: '5콤보 달성 시 피버 타임(점수 2배) 발동' },
+      { id: 'quiz', emoji: '🧠', tag: '지식 · 스피드', name: '스피드 퀴즈 배틀',
+        desc: '제한 시간 안에 O/X나 4지선다를 맞춰 스테이지를 돌파하는 두뇌 게임', example: '예: AI 가짜뉴스 헌터 퀴즈',
+        title: 'AI 가짜뉴스 헌터', hero: '팩트체크 탐정', concept: '10초 안에 진짜 뉴스와 AI 조작 정보를 구별하는 스피드 퀴즈 게임',
+        ctrl: '마우스 클릭 / 터치 선택', theme: '밝은 팝 아케이드', life: '목숨 3개 (하트)',
+        goal: '총 10문제를 풀어 S등급 탐정 배지 획득하기', score: '정답 +100점 + 남은 시간 보너스',
+        over: '목숨 3개를 모두 잃으면 게임오버', special: '오답을 고르면 짧은 해설 팝업이 떠서 이유를 바로 알 수 있음' },
+      { id: 'tycoon', emoji: '🌱', tag: '성장 · 경영', name: '클릭커 타이쿤',
+        desc: '자원을 모으고 업그레이드하며 나만의 공간이나 생태계를 키우는 게임', example: '예: 제로웨이스트 숲 키우기',
+        title: '제로웨이스트 숲 키우기', hero: '에코 정원사', concept: '햇빛과 물을 모아 황폐한 땅을 울창한 숲으로 업그레이드하는 힐링 게임',
+        ctrl: '마우스 클릭 / 터치 선택', theme: '싱그러운 자연 파스텔', life: '제한시간 60초 도전',
+        goal: '60초 안에 나무를 심고 업그레이드해 청정 지수 1,000점 달성', score: '클릭으로 씨앗 +5점, 자동 물주기 업그레이드 시 초당 점수 증가',
+        over: '60초가 끝나면 내 숲 등급(새싹~전설의 숲) 평가', special: '점수에 따라 배경 화면에 꽃과 나비가 점점 늘어나는 변화' },
+      { id: 'puzzle', emoji: '🔐', tag: '추리 · 퍼즐', name: '미니 방탈출',
+        desc: '방 안의 단서 3가지를 찾아 비밀번호를 풀고 탈출하는 두뇌 퍼즐', example: '예: 방과 후 과학실 탈출',
+        title: '방과 후 과학실 탈출', hero: '호기심 중학생', concept: '잠긴 과학실의 숨겨진 단서 3개를 찾아 문 비밀번호를 푸는 추리 게임',
+        ctrl: '마우스 클릭 / 터치 선택', theme: '미스터리 다크 룸', life: '제한시간 3분 도전',
+        goal: '책상·칠판·사물함의 단서를 조합해 4자리 암호를 입력하고 탈출하기', score: '빠르게 탈출할수록 높은 별점(★1~★3) 획득',
+        over: '제한시간 3분이 지나면 탈출 실패, 힌트 버튼 1회 사용 가능', special: '단서를 찾을 때마다 인벤토리 칸에 아이템이 수집되는 연출' },
+      { id: 'custom', emoji: '✨', tag: '자유 기획', name: '직접 기획하기',
+        desc: '내가 머릿속으로 상상한 완전히 새로운 미니게임 직접 설계하기', example: '예: 나만의 오리지널 게임',
+        title: '우리 반 급식 쟁반 쌓기', hero: '배고픈 중학생', concept: '떨어지는 반찬을 균형 있게 쟁반에 쌓는 코믹 미니게임',
+        ctrl: '마우스 클릭 / 터치 선택', theme: '밝은 팝 아케이드', life: '목숨 3개 (하트)',
+        goal: '제한시간 안에 반찬을 15층 이상 쓰러지지 않게 쌓기', score: '반찬 1개 +10점, 디저트 보너스 +30점',
+        over: '쟁반 균형이 무너지거나 3번 떨어뜨리면 게임오버', special: '5개 연속 성공 시 자석 쟁반 효과 발동' }
+    ];
+
+    const CONTROLS = ['키보드 방향키 + 화면 터치 버튼', '스페이스바 또는 화면 클릭 1개', '마우스 클릭 / 터치 선택', '마우스 움직임 따라가기'];
+    const THEMES = [
+      { id: '우주·사이버 네온', bg: 'linear-gradient(135deg,#0f172a,#312e81)', c1: '#1e1b4b', c2: '#0284c7' },
+      { id: '밝은 팝 아케이드', bg: 'linear-gradient(135deg,#ff3b5c,#ff7a45)', c1: '#e11d48', c2: '#fb923c' },
+      { id: '따뜻한 픽셀 레트로', bg: 'linear-gradient(135deg,#92400e,#f59e0b)', c1: '#b45309', c2: '#f59e0b' },
+      { id: '싱그러운 자연 파스텔', bg: 'linear-gradient(135deg,#059669,#34d399)', c1: '#047857', c2: '#10b981' },
+      { id: '미스터리 다크 룸', bg: 'linear-gradient(135deg,#1e1b4b,#334155)', c1: '#1e293b', c2: '#6366f1' }
+    ];
+    const LIFES = ['목숨 3개 (하트)', '제한시간 60초 도전', '제한시간 3분 도전', '무한 챌린지 (최고 기록)'];
+
+    const FIX_CHIPS = [
+      { id: 'sound', label: '🔊 효과음(Web Audio) 추가', desc: '외부 파일 없이 Web Audio API로 클릭·점수 획득·게임오버 효과음과 음소거 버튼을 추가해 줘.' },
+      { id: 'effect', label: '✨ 점수 획득 이펙트 강화', desc: '점수가 오르거나 콤보가 쌓일 때 화면에 팝업 텍스트(+10!)와 반짝이는 파티클 효과를 넣어 줘.' },
+      { id: 'mobile', label: '📱 좁은 분할화면 맞춤', desc: '폭 450px~600px의 좁은 분할 화면에서도 게임 캔버스가 잘리지 않고 버튼이 편하게 눌리도록 반응형으로 정리해 줘.' },
+      { id: 'guide', label: '📖 시작 화면에 조작법 1줄', desc: '게임 시작 화면에 처음 하는 친구도 3초 만에 이해할 수 있게 조작 방법 안내와 최고 점수 표시를 추가해 줘.' },
+      { id: 'bug', label: '🐞 다시하기·충돌 판정 수정', desc: '게임오버 후 다시하기 버튼이 깔끔하게 초기화되도록 점검하고, 충돌 판정이나 버튼 클릭이 어색하지 않게 다듬어 줘.' }
+    ];
+
+    const ROLES = [
+      { id: '게임 기획자', title: '📋 게임 기획자', desc: '게임 규칙·세계관·재미 구조 설계' },
+      { id: '밸런스 디자이너', title: '⚖️ 밸런스 디자이너', desc: '점수·속도·난이도 수치 미세 조정' },
+      { id: 'AI 테크니컬 아티스트', title: '🎨 AI 테크니컬 아티스트', desc: '화면 분위기·이펙트·연출 구현' },
+      { id: '게임 QA 엔지니어', title: '🔍 게임 QA 엔지니어', desc: '반복 플레이로 버그·불편함 찾아 해결' }
+    ];
+
+    /* ==================== STATE ==================== */
+    const STORE_KEY = 'indie_game_director_lab_v1_2';
+    const INIT = {
+      step: 0,
+      genreId: 'dodge',
+      title: '',
+      hero: '',
+      concept: '',
+      pledges: [false, false, false],
+      ctrl: '키보드 방향키 + 화면 터치 버튼',
+      theme: '우주·사이버 네온',
+      life: '목숨 3개 (하트)',
+      goal: '',
+      score: '',
+      over: '',
+      special: '',
+      buildChks: [false, false, false],
+      scores: ['', '', ''],
+      afterScore: '',
+      diff: 'hard',
+      fixChips: ['effect'],
+      customFix: '',
+      patches: [{ ver: 'v1.0', text: '최초 기획서 기반 1차 게임 생성', time: '시작' }],
+      role: '게임 기획자',
+      reflection: ''
+    };
+    const ephem = { cls: '', name: '', artDataUrl: '' };
+
+    let state = (() => {
+      try {
+        const s = localStorage.getItem(STORE_KEY);
+        return s ? { ...structuredClone(INIT), ...JSON.parse(s) } : structuredClone(INIT);
+      } catch { return structuredClone(INIT); }
+    })();
+
+    function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} }
+    function getGenre() { return GENRES.find(g => g.id === state.genreId) || GENRES[0]; }
+    function getTheme() { return THEMES.find(t => t.id === state.theme) || THEMES[0]; }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    async function copyText(text, msg) {
+      try { await navigator.clipboard.writeText(text); } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      }
+      showToast(msg);
+      const sim = document.getElementById('simGemTa');
+      if (sim) {
+        sim.value = text;
+        document.getElementById('simEmoji').textContent = getGenre().emoji;
+        document.getElementById('simTitle').textContent = `${state.title || '내 미니게임'} — 프롬프트 수신됨!`;
+      }
+    }
+
+    function getBeforeBest() {
+      const nums = state.scores.map(Number).filter(v => !Number.isNaN(v) && v > 0);
+      return nums.length ? Math.max(...nums) : null;
+    }
+    function getOverallBest() {
+      return getBeforeBest() || 0;
+    }
+
+    function calcCardStats() {
+      const planParts = [state.title, state.goal, state.score, state.over, state.special].filter(s => String(s || '').trim()).length;
+      const plan = Math.min(100, 40 + planParts * 12);
+      const ethics = Math.round((state.pledges.filter(Boolean).length / 3) * 100);
+      const patchCnt = Math.max(0, state.patches.length - 1);
+      const hasScore = getBeforeBest() !== null;
+      const balance = Math.min(100, 30 + (hasScore ? 26 : 0) + Math.min(2, patchCnt) * 22);
+      const buildDone = state.buildChks.every(Boolean);
+      const quality = Math.min(100, 30 + (buildDone ? 40 : state.buildChks.filter(Boolean).length * 12) + (ephem.artDataUrl ? 30 : 0));
+
+      let rank = 'NORMAL';
+      let tip = '2단계 안전 약속과 3단계 규칙 설계를 마치면 R 등급이 됩니다!';
+      if (plan >= 85 && ethics === 100) { rank = 'R'; tip = '4단계 게임 생성 확인 3개를 체크하면 SR(실버)로 승급해요!'; }
+      if (buildDone) { rank = 'SR'; tip = '5단계에서 밸런스 수정 반영을 기록하면 SSR(골드)이 열려요!'; }
+      if (buildDone && patchCnt >= 1) { rank = 'SSR'; tip = '6단계에서 내 게임 실행 화면을 카드에 넣으면 ✨ LEGEND 홀로그램 해금!'; }
+      if (buildDone && patchCnt >= 1 && ephem.artDataUrl) { rank = 'LEGEND'; tip = '🎉 최고 등급 ✨ LEGEND 홀로그램 카드 완성! 움직이는 GIF로 저장해 자랑하세요!'; }
+      return { plan, ethics, balance, quality, rank, tip };
+    }
+
+    /* ==================== PROMPT BUILDERS ==================== */
+    function buildGamePrompt() {
+      const g = getGenre();
+      return `[P 역할] 너는 중학생을 위해 웹 브라우저에서 바로 플레이할 수 있는 완성도 높은 미니게임을 만드는 인디게임 개발자야.
+
+[C 맥락]
+- 게임 장르: ${g.name} (${g.tag})
+- 게임 제목: ${state.title || '나만의 미니게임'}
+- 주인공/캐릭터: ${state.hero || '플레이어 캐릭터'}
+- 한 줄 소개: ${state.concept || '재미있고 안전한 미니게임'}
+- 안전 약속: 폭력·혐오·사행성 없이 누구나 즐겁게 플레이할 수 있는 밝고 건전한 분위기
+
+[T 과업 — 게임 기획서(GDD)]
+- 조작 방법: ${state.ctrl}
+- 화면 분위기: ${state.theme}
+- 목숨/시간 규칙: ${state.life}
+- 게임 목표: ${state.goal || '제한 조건 안에서 최고 점수 달성'}
+- 점수 규칙: ${state.score || '목표 달성 시 점수 획득'}
+- 게임오버 조건: ${state.over || '목숨 소진 또는 시간 종료 시 게임오버'}
+- 재미 요소: ${state.special || '점수가 오를수록 흥미진진한 변화 추가'}
+
+[F 출력 형식 및 필수 조건]
+- HTML, CSS, JavaScript가 모두 포함된 단일 HTML 파일로 작성해 줘.
+- 외부 이미지 URL이나 외부 오디오 파일 없이 Canvas, SVG, 이모지만 사용해 100% 깨짐 없이 실행되게 만들어 줘.
+- 반드시 [시작 화면(게임 제목·조작법 1줄·시작 버튼)] → [플레이 화면(점수·목숨 HUD)] → [결과 화면(최종 점수·최고 기록·다시하기 버튼)] 3단계가 매끄럽게 이어지게 만들어 줘.
+- 좁은 분할 화면(폭 480px)과 키보드/마우스 모두 편하게 조작할 수 있게 만들어 줘.`;
+    }
+
+    function buildPatchPrompt() {
+      const title = state.title || '내 미니게임';
+      const best = getBeforeBest();
+      const scoreInfo = best ? `(직접 3판 플레이해본 최고 기록은 ${best}점이었어)` : '';
+      let diffLine = '';
+      if (state.diff === 'easy') {
+        diffLine = '- 난이도 밸런스 조정: 지금 플레이해보니 너무 쉬워. 장애물/진행 속도를 약 20~25% 높이고, 점수가 오를수록 긴장감이 커지게 난이도 곡선을 올려 줘.';
+      } else if (state.diff === 'hard') {
+        diffLine = '- 난이도 밸런스 조정: 지금 플레이해보니 너무 어려워서 금방 끝나. 초반 속도를 약 20% 천천히 시작하게 완화하고, 플레이어가 조금 더 오래 즐길 수 있도록 회복/보너스 기회를 추가해 줘.';
+      } else {
+        diffLine = '- 난이도 유지 및 재미 강화: 현재 난이도는 딱 적당해! 기본 밸런스는 유지하면서 플레이하는 손맛과 시각적 성취감을 한 단계 더 높여 줘.';
+      }
+      const extras = FIX_CHIPS.filter(c => state.fixChips.includes(c.id)).map(c => `- ${c.desc}`);
+      if (state.customFix.trim()) extras.push(`- 직접 발견한 수정 요청: ${state.customFix.trim()}`);
+      return `지금 만든 "${title}" 미니게임을 직접 플레이테스트해 봤어${scoreInfo}. 기존에 잘 작동하는 게임 규칙은 유지하면서 아래 밸런스 패치를 반영해 줘:\n${diffLine}${extras.length ? '\n' + extras.join('\n') : ''}\n- 수정 후에도 시작/플레이/다시하기가 오류 없이 깔끔하게 동작하게 점검해 줘.`;
+    }
+
+    /* ==================== SAMPLE SCREENSHOT & IMAGE UPLOAD ==================== */
+    function generateSampleArt() {
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 400;
+      const ctx = c.getContext('2d');
+      const g = getGenre(), th = getTheme();
+      const grad = ctx.createLinearGradient(0, 0, 640, 400);
+      grad.addColorStop(0, th.c1); grad.addColorStop(1, th.c2);
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 640, 400);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      for (let i = 0; i < 32; i++) { ctx.beginPath(); ctx.arc((i * 79) % 640, (i * 43) % 360 + 20, (i % 3) + 1.5, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(0, 0, 640, 50);
+      ctx.fillStyle = '#fde047'; ctx.font = '900 22px monospace'; ctx.fillText(`SCORE ${getOverallBest() || 150}`, 22, 33);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText('❤️❤️❤️  ⏱️ 32s', 618, 33);
+      ctx.textAlign = 'center';
+      ctx.font = '80px sans-serif'; ctx.fillText(g.emoji, 320, 228);
+      ctx.font = '38px sans-serif'; ctx.fillText('⭐', 165, 145); ctx.fillText('☄️', 490, 155); ctx.fillText('🛡️', 180, 285); ctx.fillText('✨', 455, 290);
+      ctx.fillStyle = '#34d399'; ctx.font = '900 25px sans-serif'; ctx.fillText('+50 PERFECT COMBO!', 320, 118);
+      ctx.fillStyle = 'rgba(15,23,42,0.8)'; rr(ctx, 160, 324, 320, 44, 22); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '900 20px "Pretendard", sans-serif'; ctx.fillText((state.title || '내 미니게임').slice(0, 15), 320, 353);
+      ephem.artDataUrl = c.toDataURL('image/png');
+      renderTcgCard(); renderStepperStatus();
+      showToast('✨ 샘플 게임 화면이 카드에 들어갔어요!');
+    }
+
+    function setArtFromFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const r = new FileReader();
+      r.onload = e => {
+        ephem.artDataUrl = e.target.result;
+        renderTcgCard(); renderStepperStatus();
+        showToast('📸 내 게임 화면이 카드 아트워크에 적용되었어요!');
+      };
+      r.readAsDataURL(file);
+    }
+
+    /* ==================== RENDERERS ==================== */
+    function renderGenres() {
+      const grid = document.getElementById('genreGrid');
+      grid.innerHTML = GENRES.map(g => `
+        <button type="button" class="genre-card ${state.genreId === g.id ? 'selected' : ''}" data-genre="${g.id}">
+          <div class="genre-top"><span>${g.emoji} ${g.tag}</span><span>${state.genreId === g.id ? '✓ 선택됨' : ''}</span></div>
+          <div class="genre-name">${g.name}</div>
+          <div class="genre-desc">${g.desc}</div>
+          <span class="genre-example">${g.example}</span>
+        </button>
+      `).join('');
+      grid.querySelectorAll('.genre-card').forEach(btn => btn.addEventListener('click', () => {
+        const g = GENRES.find(x => x.id === btn.dataset.genre);
+        Object.assign(state, {
+          genreId: g.id, ctrl: g.ctrl, theme: g.theme, life: g.life
+        });
+        save(); renderAll();
+        showToast(`${g.emoji} [${g.name}] 예시 힌트(플레이스홀더)가 적용되었어요! 직접 입력해 보세요.`);
+      }));
+    }
+
+    function renderPlaceholders() {
+      const g = getGenre();
+      document.getElementById('gameTitle').placeholder = `예: ${g.title}`;
+      document.getElementById('gameHero').placeholder = `예: ${g.hero}`;
+      document.getElementById('gameConcept').placeholder = `예: ${g.concept}`;
+      document.getElementById('ruleGoal').placeholder = `예: ${g.goal}`;
+      document.getElementById('ruleScore').placeholder = `예: ${g.score}`;
+      document.getElementById('ruleOver').placeholder = `예: ${g.over}`;
+      document.getElementById('ruleSpecial').placeholder = `예: ${g.special}`;
+    }
+
+    function renderPledges() {
+      const cnt = state.pledges.filter(Boolean).length;
+      document.getElementById('pledgeBadge').textContent = `${cnt}/3 완료`;
+      document.querySelectorAll('[data-pledge]').forEach(el => {
+        const on = state.pledges[Number(el.dataset.pledge)];
+        el.classList.toggle('checked', on);
+        el.querySelector('.pledge-box').textContent = on ? '✓' : '';
+      });
+    }
+
+    function renderDesignOptions() {
+      const mkOpts = (containerId, list, key, isObj) => {
+        const el = document.getElementById(containerId);
+        el.innerHTML = list.map(item => {
+          const val = isObj ? item.id : item;
+          return `<button type="button" class="opt-pill ${state[key] === val ? 'selected' : ''}" data-val="${esc(val)}">${esc(val)}</button>`;
+        }).join('');
+        el.querySelectorAll('.opt-pill').forEach(btn => btn.addEventListener('click', () => {
+          state[key] = btn.dataset.val; save(); renderDesignOptions(); renderMiniPreview(); renderPrompts(); renderTcgCard();
+        }));
+      };
+      mkOpts('ctrlOptions', CONTROLS, 'ctrl', false);
+      mkOpts('themeOptions', THEMES, 'theme', true);
+      mkOpts('lifeOptions', LIFES, 'life', false);
+    }
+
+    function renderMiniPreview() {
+      const g = getGenre(), th = getTheme();
+      const box = document.getElementById('miniScreen');
+      box.style.background = th.bg; box.style.color = '#fff';
+      document.getElementById('msEmoji').textContent = g.emoji;
+      document.getElementById('msTitle').textContent = state.title || '나만의 미니게임';
+      document.getElementById('msGoal').textContent = state.goal || '게임 목표를 입력해 보세요';
+      document.getElementById('msCtrl').textContent = `🕹️ ${state.ctrl}`;
+      document.getElementById('msLife').textContent =
+        state.life.includes('하트') ? '❤️❤️❤️' : state.life.includes('60초') ? '⏱️ 60s' : state.life.includes('3분') ? '⏱️ 03:00' : '♾️ BEST';
+    }
+
+    function renderBuildChecks() {
+      const cnt = state.buildChks.filter(Boolean).length;
+      document.getElementById('buildChkBadge').textContent = `${cnt}/3 확인`;
+      document.querySelectorAll('[data-bchk]').forEach(el => {
+        const on = state.buildChks[Number(el.dataset.bchk)];
+        el.classList.toggle('checked', on);
+        el.querySelector('.chk-dot').textContent = on ? '✓' : '';
+      });
+    }
+
+    function renderPlaytest() {
+      const b = getBeforeBest();
+      document.getElementById('bestScoreBadge').textContent = b ? `🏆 최고 기록: ${b}점` : '🏆 최고 기록: -';
+
+      document.querySelectorAll('[data-diff]').forEach(btn => btn.classList.toggle('selected', btn.dataset.diff === state.diff));
+
+      const fc = document.getElementById('fixChipGroup');
+      fc.innerHTML = FIX_CHIPS.map(c => `<button type="button" class="opt-pill ${state.fixChips.includes(c.id) ? 'selected' : ''}" data-fix="${c.id}">${c.label}</button>`).join('');
+      fc.querySelectorAll('.opt-pill').forEach(btn => btn.addEventListener('click', () => {
+        const id = btn.dataset.fix;
+        state.fixChips = state.fixChips.includes(id) ? state.fixChips.filter(x => x !== id) : [...state.fixChips, id];
+        save(); renderPlaytest(); renderPrompts();
+      }));
+
+      const nextVer = `v1.${state.patches.length}`;
+      const msgs = {
+        easy: '진단: 현재 게임이 너무 쉬워요! 진행 속도를 조금 올리고 긴장감을 더해 봅시다.',
+        good: '진단: 난이도가 딱 좋아요! 기본 균형은 지키고 연출·손맛을 더 끌어올려 봅시다.',
+        hard: '진단: 초반 난이도가 너무 높아요! 속도를 완화하고 보너스 기회를 넣어 봅시다.'
+      };
+      document.getElementById('diagTitle').textContent = `🎯 밸런스 패치 처방전 (${nextVer})`;
+      document.getElementById('diagMsg').textContent = msgs[state.diff] || msgs.good;
+      document.getElementById('patchCountPill').textContent = `패치 기록 ${Math.max(0, state.patches.length - 1)}회`;
+    }
+
+    function renderRoles() {
+      const g = document.getElementById('roleGrid');
+      g.innerHTML = ROLES.map(r => `
+        <button type="button" class="role-card ${state.role === r.id ? 'selected' : ''}" data-role="${r.id}">
+          <b>${r.title}</b><small>${r.desc}</small>
+        </button>
+      `).join('');
+      g.querySelectorAll('.role-card').forEach(btn => btn.addEventListener('click', () => {
+        state.role = btn.dataset.role; save(); renderRoles(); renderTcgCard();
+      }));
+    }
+
+    function renderTcgCard() {
+      const g = getGenre(), th = getTheme(), st = calcCardStats();
+      const best = getOverallBest();
+      const lastPatch = state.patches[state.patches.length - 1];
+
+      const card = document.getElementById('tcgCard');
+      card.className = `tcg-card rank-${st.rank}`;
+      document.getElementById('tcgRankTag').textContent = st.rank === 'LEGEND' ? '★ LEGEND' : st.rank;
+      document.getElementById('tcgTitle').textContent = state.title || '나만의 미니게임';
+      document.getElementById('tcgBest').textContent = best ? `BEST ${best}` : 'NEW GAME';
+
+      const artBox = document.getElementById('tcgArtBox');
+      artBox.style.background = th.bg;
+      const img = document.getElementById('tcgArtImg');
+      const fb = document.getElementById('tcgArtFallback');
+      const clr = document.getElementById('btnClearArt');
+      const pill = document.getElementById('artStatusPill');
+      if (ephem.artDataUrl) {
+        img.src = ephem.artDataUrl; img.style.display = 'block'; fb.style.display = 'none';
+        clr.style.display = 'inline-block'; pill.textContent = '✓ 게임 화면 적용됨'; pill.className = 'pill mint';
+      } else {
+        img.style.display = 'none'; fb.style.display = 'block';
+        document.getElementById('tcgEmoji').textContent = g.emoji;
+        clr.style.display = 'none'; pill.textContent = '포토카드 63×88mm 규격'; pill.className = 'pill purple';
+      }
+      document.getElementById('tcgGenreBadge').textContent = `${g.emoji} ${g.name}`;
+      document.getElementById('tcgSafeBadge').style.display = state.pledges.every(Boolean) ? 'inline-block' : 'none';
+
+      document.getElementById('tcgStats').innerHTML = [
+        ['기획력', st.plan], ['밸런스', st.balance], ['안전·윤리', st.ethics], ['완성도', st.quality]
+      ].map(([k, v]) => `
+        <div><div class="tcg-stat-lbl"><span>${k}</span><span>${v}</span></div><div class="tcg-bar"><i style="width:${v}%"></i></div></div>
+      `).join('');
+
+      document.getElementById('tcgSkill1').textContent = state.goal || state.score || '독창적인 미니게임 규칙 설계';
+      document.getElementById('tcgSkill2').textContent = `[${lastPatch.ver}] ${lastPatch.text}`;
+      document.getElementById('tcgSchool').textContent = ephem.cls.trim() ? `${ephem.cls.trim()} · 공식 프로토타입 인증` : '2027 신산업 프로토타입 개발 인증';
+      document.getElementById('tcgMaker').textContent = ephem.name.trim() || '이름을 입력해 주세요';
+      document.getElementById('tcgJob').textContent = state.role;
+      const serial = String((state.title.length * 17 + state.patches.length * 7) % 900 + 100);
+      document.getElementById('tcgSerial').textContent = `#2027-${st.rank.slice(0,3)}-${serial}`;
+      document.getElementById('rankUpgradeTip').textContent = st.tip;
+
+      const sCls = (ephem.cls.trim() || '1-1-01').replace(/\s+/g, '-');
+      const sName = (ephem.name.trim() || '홍길동').replace(/\s+/g, '');
+      const sTitle = (state.title.trim() || '내게임').replace(/[^a-zA-Z0-9가-힣_-]/g, '');
+      document.getElementById('fileNameOut').textContent = `${sCls}_${sName}_${sTitle}.html`;
+    }
+
+    function renderPrompts() {
+      document.getElementById('buildPromptBox').textContent = buildGamePrompt();
+      document.getElementById('patchPromptBox').textContent = buildPatchPrompt();
+    }
+
+    function renderStepperStatus() {
+      const st = calcCardStats();
+      const rp = document.getElementById('headerRankPill');
+      rp.className = `rank-pill r-${st.rank}`;
+      rp.textContent = st.rank === 'LEGEND' ? '✨ LEGEND' : `🃏 ${st.rank}`;
+
+      const doneFlags = [
+        Boolean(state.title.trim() && state.hero.trim() && state.concept.trim()),
+        state.pledges.every(Boolean),
+        Boolean(state.goal.trim() && state.score.trim() && state.over.trim() && state.special.trim()),
+        state.buildChks.every(Boolean),
+        state.patches.length > 1 || getBeforeBest() !== null,
+        Boolean(ephem.name.trim() && state.pledges.every(Boolean))
+      ];
+      document.querySelectorAll('.step-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === state.step);
+        btn.querySelector('.step-num').textContent = doneFlags[i] && i !== state.step ? '✓' : String(i + 1);
+      });
+    }
+
+    function flagMissing(ids) {
+      let firstEl = null;
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (!el.value.trim()) {
+          el.classList.remove('invalid');
+          void el.offsetWidth;
+          el.classList.add('invalid');
+          if (!firstEl) firstEl = el;
+        }
+      });
+      if (firstEl) {
+        firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstEl.focus();
+      }
+    }
+
+    function goStep(n, skipCheck = false) {
+      if (!skipCheck && n > state.step) {
+        // 1단계 필수 입력 검사 (게임 제목 · 주인공 · 한 줄 소개)
+        if (n >= 1 && (!state.title.trim() || !state.hero.trim() || !state.concept.trim())) {
+          if (state.step !== 0) goStep(0, true);
+          flagMissing(['gameTitle', 'gameHero', 'gameConcept']);
+          showToast('1단계 필수 항목(*)인 게임 제목·주인공·한 줄 소개를 모두 입력해 주세요!');
+          return;
+        }
+        // 2단계 안전 약속 3가지 검사
+        if (n >= 2 && !state.pledges.every(Boolean)) {
+          if (state.step !== 1) goStep(1, true);
+          showToast('2단계 안전한 게임 3가지 약속을 모두 체크해 주세요!');
+          return;
+        }
+        // 3단계 핵심 규칙 4칸 필수 입력 검사
+        if (n >= 3 && (!state.goal.trim() || !state.score.trim() || !state.over.trim() || !state.special.trim())) {
+          if (state.step !== 2) goStep(2, true);
+          flagMissing(['ruleGoal', 'ruleScore', 'ruleOver', 'ruleSpecial']);
+          showToast('3단계 핵심 규칙 4칸(*)을 모두 직접 입력해야 다음 단계로 이동할 수 있어요!');
+          return;
+        }
+      }
+      state.step = n; save();
+      document.querySelectorAll('.step-panel').forEach((p, i) => p.classList.toggle('active', i === n));
+      renderStepperStatus();
+      const pane = document.querySelector('.app-pane');
+      if (pane) pane.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function syncInputs() {
+      document.getElementById('gameTitle').value = state.title;
+      document.getElementById('gameHero').value = state.hero;
+      document.getElementById('gameConcept').value = state.concept;
+      document.getElementById('ruleGoal').value = state.goal;
+      document.getElementById('ruleScore').value = state.score;
+      document.getElementById('ruleOver').value = state.over;
+      document.getElementById('ruleSpecial').value = state.special;
+      document.getElementById('score1').value = state.scores[0];
+      document.getElementById('score2').value = state.scores[1];
+      document.getElementById('score3').value = state.scores[2];
+      document.getElementById('customFix').value = state.customFix;
+      document.getElementById('makerReflection').value = state.reflection;
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    /* ==================== 63x88mm TRADING CARD RENDERER (PNG + ANIMATED HOLO GIF) ==================== */
+    function renderCardToCanvas(cv, loadedImg, phase = 0) {
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const g = getGenre(), th = getTheme(), st = calcCardStats();
+      const best = getOverallBest();
+      const lastPatch = state.patches[state.patches.length - 1];
+
+      ctx.clearRect(0, 0, W, H);
+      // Outer foil frame (rotates gradient angle smoothly for animated GIF)
+      const rad = phase * Math.PI * 2;
+      const gx0 = W * 0.5 - Math.cos(rad) * W * 0.65;
+      const gy0 = H * 0.5 - Math.sin(rad) * H * 0.65;
+      const gx1 = W * 0.5 + Math.cos(rad) * W * 0.65;
+      const gy1 = H * 0.5 + Math.sin(rad) * H * 0.65;
+      const fg = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
+      if (st.rank === 'LEGEND') {
+        fg.addColorStop(0, '#ff3b5c'); fg.addColorStop(0.25, '#fbbf24'); fg.addColorStop(0.5, '#34d399'); fg.addColorStop(0.75, '#38bdf8'); fg.addColorStop(1, '#a855f7');
+      } else if (st.rank === 'SSR') {
+        fg.addColorStop(0, '#fef08a'); fg.addColorStop(0.5, '#f59e0b'); fg.addColorStop(1, '#b45309');
+      } else if (st.rank === 'SR') {
+        fg.addColorStop(0, '#f8fafc'); fg.addColorStop(0.5, '#94a3b8'); fg.addColorStop(1, '#64748b');
+      } else {
+        fg.addColorStop(0, '#38bdf8'); fg.addColorStop(1, '#1d4ed8');
+      }
+      ctx.fillStyle = fg; rr(ctx, 0, 0, W, H, 46); ctx.fill();
+
+      const pad = 26;
+      const bg = ctx.createLinearGradient(pad, pad, pad, H - pad);
+      bg.addColorStop(0, '#1a2133'); bg.addColorStop(1, '#101522');
+      ctx.fillStyle = bg; rr(ctx, pad, pad, W - pad * 2, H - pad * 2, 30); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 3; ctx.stroke();
+
+      const ix = pad + 28, iw = W - (pad + 28) * 2;
+      ctx.fillStyle = st.rank === 'LEGEND' ? '#ff3b5c' : '#f59e0b';
+      rr(ctx, ix, pad + 26, 128, 38, 10); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '900 20px "Pretendard", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(st.rank === 'LEGEND' ? '★ LEGEND' : st.rank, ix + 64, pad + 52);
+
+      ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 32px "Pretendard", "Malgun Gothic", sans-serif';
+      ctx.fillText((state.title || '나만의 미니게임').slice(0, 12), ix + 144, pad + 55);
+
+      ctx.textAlign = 'right'; ctx.fillStyle = '#fde047'; ctx.font = '900 24px monospace';
+      ctx.fillText(best ? `BEST ${best}` : 'NEW', ix + iw, pad + 53);
+      ctx.textAlign = 'left';
+
+      const ax = ix, ay = pad + 82, aw = iw, ah = Math.round(iw * 0.62);
+      ctx.save(); rr(ctx, ax, ay, aw, ah, 20); ctx.clip();
+      if (loadedImg) {
+        const ir = loadedImg.width / loadedImg.height, ar = aw / ah;
+        let dw = aw, dh = ah, dx = ax, dy = ay;
+        if (ir > ar) { dw = ah * ir; dx = ax - (dw - aw) / 2; }
+        else { dh = aw / ir; dy = ay - (dh - ah) / 2; }
+        ctx.drawImage(loadedImg, dx, dy, dw, dh);
+      } else {
+        const ag = ctx.createLinearGradient(ax, ay, ax + aw, ay + ah);
+        ag.addColorStop(0, th.c1); ag.addColorStop(1, th.c2);
+        ctx.fillStyle = ag; ctx.fillRect(ax, ay, aw, ah);
+        ctx.font = '112px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(g.emoji, ax + aw / 2, ay + ah / 2 + 36);
+        ctx.textAlign = 'left';
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 4; rr(ctx, ax, ay, aw, ah, 20); ctx.stroke();
+
+      ctx.fillStyle = 'rgba(15,23,42,0.82)'; rr(ctx, ax + 14, ay + ah - 44, 204, 32, 16); ctx.fill();
+      ctx.fillStyle = '#f8fafc'; ctx.font = '800 17px "Pretendard", sans-serif';
+      ctx.fillText(`${g.emoji} ${g.name}`, ax + 28, ay + ah - 22);
+
+      if (state.pledges.every(Boolean)) {
+        ctx.fillStyle = 'rgba(12,166,120,0.92)'; rr(ctx, ax + aw - 126, ay + 14, 112, 32, 10); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = '900 16px "Pretendard", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('✓ 안전인증', ax + aw - 70, ay + 36); ctx.textAlign = 'left';
+      }
+
+      const sy = ay + ah + 20, sh = 122;
+      ctx.fillStyle = 'rgba(255,255,255,0.06)'; rr(ctx, ix, sy, iw, sh, 16); ctx.fill();
+      const stats = [['기획력', st.plan], ['밸런스', st.balance], ['안전·윤리', st.ethics], ['완성도', st.quality]];
+      const colW = (iw - 60) / 2;
+      stats.forEach(([k, v], i) => {
+        const sx = ix + 20 + (i % 2) * (colW + 20), rowY = sy + 28 + Math.floor(i / 2) * 52;
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '800 18px "Pretendard", sans-serif'; ctx.fillText(k, sx, rowY);
+        ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(String(v), sx + colW, rowY); ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(ctx, sx, rowY + 10, colW, 12, 6); ctx.fill();
+        const bgr = ctx.createLinearGradient(sx, 0, sx + colW, 0); bgr.addColorStop(0, '#38bdf8'); bgr.addColorStop(1, '#34d399');
+        ctx.fillStyle = bgr; rr(ctx, sx, rowY + 10, Math.max(12, colW * (v / 100)), 12, 6); ctx.fill();
+      });
+
+      const skY = sy + sh + 18;
+      const drawSkill = (y, col, lbl, txt) => {
+        ctx.fillStyle = 'rgba(255,255,255,0.06)'; rr(ctx, ix, y, iw, 74, 12); ctx.fill();
+        ctx.fillStyle = col; ctx.fillRect(ix, y + 6, 7, 62);
+        ctx.font = '900 17px "Pretendard", sans-serif'; ctx.fillText(lbl, ix + 22, y + 29);
+        ctx.fillStyle = '#f1f5f9'; ctx.font = '700 20px "Pretendard", "Malgun Gothic", sans-serif';
+        ctx.fillText(txt.slice(0, 30) + (txt.length > 30 ? '…' : ''), ix + 22, y + 58);
+      };
+      drawSkill(skY, '#38bdf8', '★ 핵심 게임 규칙', state.goal || state.score || '독창적인 미니게임 규칙 설계');
+      drawSkill(skY + 86, '#fbbf24', '⚡ 밸런스 패치 이력', `[${lastPatch.ver}] ${lastPatch.text}`);
+
+      const fy = H - pad - 102;
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.setLineDash([7, 7]);
+      ctx.beginPath(); ctx.moveTo(ix, fy); ctx.lineTo(ix + iw, fy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '700 17px "Pretendard", sans-serif';
+      ctx.fillText(ephem.cls.trim() ? `${ephem.cls.trim()} · 공식 프로토타입 인증` : '2027 신산업 게임 프로토타입 개발 인증', ix, fy + 34);
+      ctx.fillStyle = '#fff'; ctx.font = '900 32px "Pretendard", "Malgun Gothic", sans-serif';
+      ctx.fillText(ephem.name.trim() || '인디게임 디렉터', ix, fy + 76);
+
+      ctx.fillStyle = 'rgba(56,189,248,0.22)'; rr(ctx, ix + iw - 216, fy + 16, 216, 42, 12); ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#bae6fd'; ctx.font = '900 19px "Pretendard", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(state.role, ix + iw - 108, fy + 44);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#94a3b8'; ctx.font = '700 15px monospace';
+      ctx.fillText(document.getElementById('tcgSerial').textContent, ix + iw, fy + 82);
+    }
+
+    function loadArtImage() {
+      return new Promise(resolve => {
+        if (!ephem.artDataUrl) return resolve(null);
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = ephem.artDataUrl;
+      });
+    }
+
+    /* ===== SELF-CONTAINED ANIMATED HOLOGRAPHIC GIF ENCODER (ZERO EXTERNAL LIBS) ===== */
+    function buildMedianCutPalette(rgbaFrames) {
+      const samples = [];
+      for (const data of rgbaFrames) {
+        for (let i = 0; i < data.length; i += 24) {
+          samples.push([data[i], data[i + 1], data[i + 2]]);
+        }
+      }
+      let boxes = [samples];
+      for (let step = 0; step < 8; step++) {
+        const next = [];
+        for (const box of boxes) {
+          if (box.length <= 1) { next.push(box); continue; }
+          let rMin = 255, rMax = 0, gMin = 255, gMax = 0, bMin = 255, bMax = 0;
+          for (let i = 0; i < box.length; i++) {
+            const p = box[i];
+            if (p[0] < rMin) rMin = p[0]; if (p[0] > rMax) rMax = p[0];
+            if (p[1] < gMin) gMin = p[1]; if (p[1] > gMax) gMax = p[1];
+            if (p[2] < bMin) bMin = p[2]; if (p[2] > bMax) bMax = p[2];
+          }
+          const dr = rMax - rMin, dg = gMax - gMin, db = bMax - bMin;
+          const ch = (dr >= dg && dr >= db) ? 0 : (dg >= db ? 1 : 2);
+          box.sort((a, b) => a[ch] - b[ch]);
+          const mid = box.length >> 1;
+          next.push(box.slice(0, mid), box.slice(mid));
+        }
+        boxes = next;
+      }
+      const pal = new Uint8Array(256 * 3);
+      for (let i = 0; i < 256; i++) {
+        const box = boxes[i];
+        if (!box || !box.length) continue;
+        let r = 0, g = 0, b = 0;
+        for (let j = 0; j < box.length; j++) { r += box[j][0]; g += box[j][1]; b += box[j][2]; }
+        pal[i * 3] = Math.round(r / box.length);
+        pal[i * 3 + 1] = Math.round(g / box.length);
+        pal[i * 3 + 2] = Math.round(b / box.length);
+      }
+      return pal;
+    }
+
+    function mapFrameToPalette(rgba, pal, lut) {
+      const n = rgba.length >> 2;
+      const out = new Uint8Array(n);
+      for (let i = 0, p = 0; i < n; i++, p += 4) {
+        const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+        const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+        let idx = lut[key];
+        if (idx === -1) {
+          let bestIdx = 0, bestDist = 1e9;
+          for (let c = 0; c < 256; c++) {
+            const dr = r - pal[c * 3], dg = g - pal[c * 3 + 1], db = b - pal[c * 3 + 2];
+            const dist = dr * dr + dg * dg + db * db;
+            if (dist < bestDist) { bestDist = dist; bestIdx = c; if (dist === 0) break; }
+          }
+          idx = bestIdx;
+          lut[key] = idx;
+        }
+        out[i] = idx;
+      }
+      return out;
+    }
+
+    function encodeGif89a(width, height, indexedFrames, palette, delayCs = 7) {
+      const chunks = [];
+      const pushBytes = (...b) => chunks.push(new Uint8Array(b));
+      const le16 = v => [v & 0xff, (v >> 8) & 0xff];
+
+      // Header + Logical Screen Descriptor (256-color Global Table)
+      pushBytes(0x47,0x49,0x46,0x38,0x39,0x61); // GIF89a
+      pushBytes(...le16(width), ...le16(height), 0xF7, 0x00, 0x00);
+      chunks.push(palette); // 768 bytes
+
+      // NETSCAPE2.0 infinite loop
+      pushBytes(0x21,0xFF,0x0B, 0x4E,0x45,0x54,0x53,0x43,0x41,0x50,0x45,0x32,0x2E,0x30, 0x03,0x01,0x00,0x00,0x00);
+
+      const HSIZE = 5003;
+      const htab = new Int32Array(HSIZE);
+      const codetab = new Int32Array(HSIZE);
+
+      for (const pixels of indexedFrames) {
+        // Graphic Control Extension + Image Descriptor
+        pushBytes(0x21,0xF9,0x04,0x04, ...le16(delayCs), 0x00, 0x00);
+        pushBytes(0x2C, 0,0, 0,0, ...le16(width), ...le16(height), 0x00);
+        pushBytes(0x08); // LZW min code size = 8
+
+        const subBuf = new Uint8Array(256);
+        let subLen = 0;
+        let bitBuf = 0, bitCount = 0;
+        const flushSub = () => {
+          if (subLen > 0) {
+            const block = new Uint8Array(subLen + 1);
+            block[0] = subLen;
+            block.set(subBuf.subarray(0, subLen), 1);
+            chunks.push(block);
+            subLen = 0;
+          }
+        };
+        const emitCode = (code, size) => {
+          bitBuf |= (code << bitCount);
+          bitCount += size;
+          while (bitCount >= 8) {
+            subBuf[subLen++] = bitBuf & 0xff;
+            bitBuf >>>= 8;
+            bitCount -= 8;
+            if (subLen === 255) flushSub();
+          }
+        };
+
+        const CLEAR = 256, EOI = 257;
+        let codeSize = 9, nextCode = 258;
+        htab.fill(-1);
+        emitCode(CLEAR, codeSize);
+
+        let prefix = pixels[0];
+        for (let i = 1; i < pixels.length; i++) {
+          const k = pixels[i];
+          const fcode = (prefix << 8) | k;
+          let h = ((k << 4) ^ prefix) % HSIZE;
+          let found = false;
+          while (htab[h] !== -1) {
+            if (htab[h] === fcode) { prefix = codetab[h]; found = true; break; }
+            h = (h + 1) % HSIZE;
+          }
+          if (!found) {
+            emitCode(prefix, codeSize);
+            if (nextCode < 4096) {
+              if (nextCode === (1 << codeSize)) codeSize++;
+              htab[h] = fcode;
+              codetab[h] = nextCode++;
+            } else {
+              emitCode(CLEAR, codeSize);
+              htab.fill(-1);
+              codeSize = 9;
+              nextCode = 258;
+            }
+            prefix = k;
+          }
+        }
+        emitCode(prefix, codeSize);
+        if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+        emitCode(EOI, codeSize);
+        if (bitCount > 0) { subBuf[subLen++] = bitBuf & 0xff; if (subLen === 255) flushSub(); }
+        flushSub();
+        pushBytes(0x00); // sub-block terminator
+      }
+      pushBytes(0x3B); // GIF trailer
+      return new Blob(chunks, { type: 'image/gif' });
+    }
+
+    function drawSparkle(ctx, x, y, r, alpha) {
+      if (alpha <= 0.05) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4;
+        const rad = i % 2 === 0 ? r : r * 0.25;
+        if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    async function downloadTradingCardGif() {
+      const btn = document.getElementById('btnDownloadGif');
+      if (btn.disabled) return;
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ 홀로그램 GIF 제작 중...';
+
+      await new Promise(r => setTimeout(r, 40));
+      try {
+        const baseCv = document.getElementById('tcgExportCanvas');
+        const img = await loadArtImage();
+        const st = calcCardStats();
+
+        const GW = 378, GH = 528; // 63x88 photocard ratio
+        const stageCv = document.createElement('canvas');
+        stageCv.width = GW; stageCv.height = GH;
+        const sctx = stageCv.getContext('2d', { willReadFrequently: true });
+        sctx.imageSmoothingEnabled = true;
+        sctx.imageSmoothingQuality = 'high';
+
+        // Offscreen card surface with holographic beam & sparkles composited flat first
+        const CW = 308, CH = 430;
+        const cardCv = document.createElement('canvas');
+        cardCv.width = CW; cardCv.height = CH;
+        const cctx = cardCv.getContext('2d');
+        cctx.imageSmoothingEnabled = true;
+        cctx.imageSmoothingQuality = 'high';
+
+        const FRAMES = 28;        // 28 frames @ 50ms = 20fps silky smooth loop (1.4s)
+        const MAX_RAD = 12.5 * Math.PI / 180; // Gentle, rigid ±12.5 deg 3D Y-axis turn
+        const FOCAL = 920;        // True 3D perspective focal length (zero rubbery skew!)
+        const STRIPS = 96;        // Fine vertical slices for crisp perspective projection
+        const rawFrames = [];
+
+        const sparkleCoords = [
+          [0.14, 0.13, 0.0], [0.87, 0.17, 0.28], [0.15, 0.56, 0.52],
+          [0.86, 0.52, 0.78], [0.21, 0.88, 0.18], [0.82, 0.87, 0.64]
+        ];
+
+        for (let f = 0; f < FRAMES; f++) {
+          const phase = f / FRAMES;
+          const sway = Math.sin(phase * Math.PI * 2); // Smooth sinusoidal -1 .. +1
+          const theta = sway * MAX_RAD;
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+
+          // 1) Render crisp flat card + smooth holographic foil sweep onto cardCv
+          renderCardToCanvas(baseCv, img, phase);
+          cctx.clearRect(0, 0, CW, CH);
+          cctx.save();
+          rr(cctx, 0, 0, CW, CH, 19);
+          cctx.clip();
+          cctx.drawImage(baseCv, 0, 0, CW, CH);
+
+          // Diagonal rainbow holographic light beam synced to turn angle
+          const sweep = (sway + 1) * 0.5;
+          const bx = -CW * 0.65 + sweep * CW * 2.3;
+          const holo = cctx.createLinearGradient(bx - 95, 0, bx + 95, CH);
+          holo.addColorStop(0.0, 'rgba(255,255,255,0)');
+          holo.addColorStop(0.30, 'rgba(56,189,248,0.18)');
+          holo.addColorStop(0.47, 'rgba(255,255,255,0.44)');
+          holo.addColorStop(0.60, 'rgba(244,114,182,0.22)');
+          holo.addColorStop(0.75, 'rgba(250,204,21,0.16)');
+          holo.addColorStop(1.0, 'rgba(255,255,255,0)');
+          cctx.globalCompositeOperation = 'screen';
+          cctx.fillStyle = holo;
+          cctx.fillRect(0, 0, CW, CH);
+
+          if (st.rank === 'LEGEND' || st.rank === 'SSR') {
+            const bx2 = CW * 1.65 - sweep * CW * 2.3;
+            const holo2 = cctx.createLinearGradient(bx2 - 70, CH, bx2 + 70, 0);
+            holo2.addColorStop(0, 'rgba(255,255,255,0)');
+            holo2.addColorStop(0.5, 'rgba(167,139,250,0.20)');
+            holo2.addColorStop(1, 'rgba(255,255,255,0)');
+            cctx.fillStyle = holo2;
+            cctx.fillRect(0, 0, CW, CH);
+          }
+          cctx.globalCompositeOperation = 'source-over';
+
+          for (const [sx, sy, off] of sparkleCoords) {
+            const pulse = Math.max(0, Math.sin((phase + off) * Math.PI * 2));
+            drawSparkle(cctx, CW * sx, CH * sy, 4 + pulse * 7, pulse * 0.9);
+          }
+
+          // Subtle directional 3D lighting shade inside the card face (zero detached edges!)
+          const shadeAlpha = Math.abs(sway) * 0.14;
+          const shadeGrad = sway >= 0
+            ? cctx.createLinearGradient(0, 0, CW, 0)
+            : cctx.createLinearGradient(CW, 0, 0, 0);
+          shadeGrad.addColorStop(0, `rgba(0,0,0,${shadeAlpha.toFixed(3)})`);
+          shadeGrad.addColorStop(0.5, 'rgba(0,0,0,0)');
+          shadeGrad.addColorStop(1, `rgba(255,255,255,${(shadeAlpha * 0.45).toFixed(3)})`);
+          cctx.fillStyle = shadeGrad;
+          cctx.fillRect(0, 0, CW, CH);
+          cctx.restore();
+
+          // 2) Draw clean studio backdrop on stageCv
+          const bg = sctx.createRadialGradient(GW / 2, GH * 0.44, 24, GW / 2, GH / 2, GH * 0.66);
+          bg.addColorStop(0, '#222940');
+          bg.addColorStop(1, '#0e121d');
+          sctx.fillStyle = bg;
+          sctx.fillRect(0, 0, GW, GH);
+
+          const glowCol = st.rank === 'LEGEND' ? 'rgba(168,85,247,0.24)' :
+                          st.rank === 'SSR' ? 'rgba(245,158,11,0.22)' :
+                          st.rank === 'SR' ? 'rgba(148,163,184,0.18)' : 'rgba(56,189,248,0.22)';
+          const halo = sctx.createRadialGradient(GW / 2 + sway * 10, GH / 2, 16, GW / 2, GH / 2, 205);
+          halo.addColorStop(0, glowCol);
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          sctx.fillStyle = halo;
+          sctx.fillRect(0, 0, GW, GH);
+
+          // Soft grounded drop shadow underneath card
+          sctx.save();
+          sctx.fillStyle = 'rgba(0,0,0,0.42)';
+          sctx.beginPath();
+          sctx.ellipse(GW / 2 - sway * 6, GH / 2 + CH / 2 + 22, CW * 0.44 * cosT, 13, 0, 0, Math.PI * 2);
+          sctx.fill();
+          sctx.restore();
+
+          // 3) True 3D perspective projection via vertical slices (clean edges, zero stray bars!)
+          const cx = GW / 2, cy = GH / 2 - 4;
+          const sliceSrcW = CW / STRIPS;
+          for (let i = 0; i < STRIPS; i++) {
+            const srcX = i * sliceSrcW;
+            const srcW = Math.min(sliceSrcW, CW - srcX);
+            const lx0 = -CW / 2 + srcX;
+            const lx1 = lx0 + srcW;
+            const lm = (lx0 + lx1) * 0.5;
+
+            const z0 = lx0 * sinT, z1 = lx1 * sinT, zm = lm * sinT;
+            const px0 = cx + lx0 * cosT * (FOCAL / (FOCAL - z0));
+            const px1 = cx + lx1 * cosT * (FOCAL / (FOCAL - z1));
+            const scY = FOCAL / (FOCAL - zm);
+            const dh = CH * scY;
+            const dw = (i < STRIPS - 1) ? (px1 - px0) + 0.5 : (px1 - px0);
+
+            sctx.drawImage(cardCv, srcX, 0, srcW, CH, px0, cy - dh / 2, dw, dh);
+          }
+
+          rawFrames.push(sctx.getImageData(0, 0, GW, GH).data);
+        }
+
+        const palette = buildMedianCutPalette([rawFrames[0], rawFrames[7], rawFrames[14], rawFrames[21]]);
+        const lut = new Int16Array(32768).fill(-1);
+        const indexedFrames = rawFrames.map(rgba => mapFrameToPalette(rgba, palette, lut));
+        const gifBlob = encodeGif89a(GW, GH, indexedFrames, palette, 5); // 50ms = 20fps
+
+        const url = URL.createObjectURL(gifBlob);
+        const a = document.createElement('a');
+        a.download = `게임출시홀로그램카드_${st.rank}_${(state.title || '내게임').replace(/[^a-zA-Z0-9가-힣_-]/g, '')}.gif`;
+        a.href = url;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast(`✨ 부드럽게 움직이는 ${st.rank} 홀로그램 카드 GIF 저장 완료!`);
+      } catch (err) {
+        console.error(err);
+        showToast('GIF 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    function rr(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    async function printReport() {
+      const g = getGenre(), st = calcCardStats(), b = getBeforeBest();
+      const rObj = ROLES.find(r => r.id === state.role) || ROLES[0];
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+      const serial = document.getElementById('tcgSerial').textContent;
+      const diffTxt = state.diff === 'easy' ? '너무 쉬움 → 속도·긴장감 상향' : state.diff === 'hard' ? '너무 어려움 → 난이도 완화·보너스' : '딱 적당함 → 연출·손맛 강화';
+      const safeOk = state.pledges.every(Boolean);
+
+      // Render high-res holographic trading card image with rainbow foil sheen for PDF embedding
+      const cv = document.getElementById('tcgExportCanvas');
+      const artImg = await loadArtImage();
+      renderCardToCanvas(cv, artImg, 0.14);
+      const ctx = cv.getContext('2d');
+      ctx.save();
+      rr(ctx, 0, 0, cv.width, cv.height, 46);
+      ctx.clip();
+      const holo = ctx.createLinearGradient(0, 0, cv.width, cv.height);
+      holo.addColorStop(0.0, 'rgba(255,255,255,0)');
+      holo.addColorStop(0.32, 'rgba(56,189,248,0.16)');
+      holo.addColorStop(0.48, 'rgba(255,255,255,0.34)');
+      holo.addColorStop(0.62, 'rgba(244,114,182,0.18)');
+      holo.addColorStop(0.76, 'rgba(250,204,21,0.12)');
+      holo.addColorStop(1.0, 'rgba(255,255,255,0)');
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = holo;
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.globalCompositeOperation = 'source-over';
+      drawSparkle(ctx, cv.width * 0.14, cv.height * 0.12, 20, 0.9);
+      drawSparkle(ctx, cv.width * 0.86, cv.height * 0.17, 16, 0.85);
+      drawSparkle(ctx, cv.width * 0.84, cv.height * 0.54, 18, 0.8);
+      drawSparkle(ctx, cv.width * 0.18, cv.height * 0.87, 15, 0.8);
+      ctx.restore();
+      const cardDataUrl = cv.toDataURL('image/png');
+
+      const patchLines = state.patches.slice(-3).map(p => `
+        <div class="gdd-patch-line">
+          <span class="gdd-ver">${p.ver}</span>
+          <span style="flex:1;font-weight:700;color:#1e293b;">${esc(p.text)}</span>
+          <span style="color:#64748b;font-size:9px;">${p.time}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('printReport').innerHTML = `
+        <div class="gdd-page">
+          <div class="gdd-topbar"></div>
+
+          <!-- 공식 문서 헤더 -->
+          <div class="gdd-header">
+            <div>
+              <div class="gdd-kicker">2027 중등 신산업 진로체험 프로그램 · AI 인디게임 디렉터 랩</div>
+              <h1 class="gdd-title">인디게임 기획 및 개발 보고서 (게임기획서)</h1>
+            </div>
+            <div class="gdd-docmeta">
+              <div class="gdd-rank-chip ${st.rank}">${st.rank === 'LEGEND' ? '★ LEGEND' : st.rank} 등급</div><br>
+              문서번호: ${esc(serial)}<br>
+              작성일자: ${dateStr}
+            </div>
+          </div>
+
+          <!-- 기본 정보 표 -->
+          <table class="gdd-table">
+            <tr>
+              <th>학교 / 반·번호</th>
+              <td>${esc(ephem.cls.trim() || '미입력')}</td>
+              <th>게임 디렉터</th>
+              <td><strong>${esc(ephem.name.trim() || '미입력')}</strong></td>
+            </tr>
+            <tr>
+              <th>게임 제목</th>
+              <td><strong>${esc(state.title || '미입력')}</strong></td>
+              <th>장르 / 신산업 직무</th>
+              <td>${g.emoji} ${g.name} · <strong>${esc(state.role)}</strong></td>
+            </tr>
+            <tr>
+              <th>주인공 / 한 줄 소개</th>
+              <td colspan="3"><strong>${esc(state.hero || '미입력')}</strong> — ${esc(state.concept || '미입력')}</td>
+            </tr>
+          </table>
+
+          <!-- 01. 게임 설계 및 핵심 규칙 + 공식 홀로그램 카드 -->
+          <div>
+            <div class="gdd-sec-head">
+              <div class="gdd-sec-title"><span class="gdd-sec-num">01</span>게임 설계 및 핵심 규칙 (Game Design Document)</div>
+              <div class="gdd-sec-sub">조작·테마·규칙·공식 홀로그램 카드</div>
+            </div>
+            <div class="gdd-grid-main">
+              <table class="gdd-table">
+                <tr>
+                  <th>조작 방법</th>
+                  <td>${esc(state.ctrl)}</td>
+                  <th>화면 분위기</th>
+                  <td>${esc(state.theme)}</td>
+                </tr>
+                <tr>
+                  <th>목숨 / 시간</th>
+                  <td colspan="3">${esc(state.life)}</td>
+                </tr>
+                <tr>
+                  <th>클리어 목표</th>
+                  <td colspan="3">${esc(state.goal || '미입력')}</td>
+                </tr>
+                <tr>
+                  <th>점수 규칙</th>
+                  <td>${esc(state.score || '미입력')}</td>
+                  <th>게임오버</th>
+                  <td>${esc(state.over || '미입력')}</td>
+                </tr>
+                <tr>
+                  <th>특수 재미 요소</th>
+                  <td colspan="3">${esc(state.special || '미입력')}</td>
+                </tr>
+                <tr>
+                  <th>안전 약속 검증</th>
+                  <td colspan="3">
+                    <div class="gdd-safe-row">
+                      <span class="gdd-safe-pill">${safeOk ? '✓ 폭력·혐오 배제' : '○ 폭력·혐오 배제'}</span>
+                      <span class="gdd-safe-pill">${safeOk ? '✓ 사행성 배제' : '○ 사행성 배제'}</span>
+                      <span class="gdd-safe-pill">${safeOk ? '✓ 개인정보·저작권 보호' : '○ 개인정보·저작권 보호'}</span>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <div class="gdd-side-card">
+                <div class="gdd-card-cap">✨ 공식 게임출시 홀로그램카드</div>
+                <img id="gddCardImg" class="gdd-holo-img" src="${cardDataUrl}" alt="게임출시 홀로그램카드">
+              </div>
+            </div>
+          </div>
+
+          <!-- 02. 플레이테스트 및 밸런스 개선 -->
+          <div>
+            <div class="gdd-sec-head">
+              <div class="gdd-sec-title"><span class="gdd-sec-num">02</span>플레이테스트 및 밸런스 개선 기록</div>
+              <div class="gdd-sec-sub">체감 진단: ${diffTxt}</div>
+            </div>
+            <div class="gdd-grid-test">
+              <table class="gdd-score-tbl">
+                <tr><th>1판 점수</th><th>2판 점수</th><th>3판 점수</th><th>최고 기록</th></tr>
+                <tr>
+                  <td>${esc(state.scores[0] || '-')}</td>
+                  <td>${esc(state.scores[1] || '-')}</td>
+                  <td>${esc(state.scores[2] || '-')}</td>
+                  <td class="best">${b ? b + '점' : '-'}</td>
+                </tr>
+              </table>
+              <div class="gdd-patch-box">
+                <div style="font-weight:900;color:#334155;font-size:9.8px;">밸런스 패치 적용 이력 (총 ${Math.max(0, state.patches.length - 1)}회 개선)</div>
+                ${patchLines}
+              </div>
+            </div>
+          </div>
+
+          <!-- 03. AI 협업 프롬프트 설계 구조 (P-C-T-F 2x2 매트릭스) -->
+          <div>
+            <div class="gdd-sec-head">
+              <div class="gdd-sec-title"><span class="gdd-sec-num">03</span>AI 협업 프롬프트 설계 구조 (P-C-T-F)</div>
+              <div class="gdd-sec-sub">Gemini Canvas 단일 HTML 웹앱 제작 지시</div>
+            </div>
+            <div class="gdd-pctf-grid">
+              <div class="gdd-pctf-card p">
+                <div class="gdd-pctf-hd">P · 역할 (Persona)</div>
+                <div class="gdd-pctf-bd">중학생이 웹 브라우저에서 바로 플레이할 수 있는 완성도 높은 미니게임을 제작하는 인디게임 개발자</div>
+              </div>
+              <div class="gdd-pctf-card c">
+                <div class="gdd-pctf-hd">C · 맥락 (Context)</div>
+                <div class="gdd-pctf-bd">장르: ${g.name} / 제목: ${esc(state.title || '-')} / 주인공: ${esc(state.hero || '-')} / 안전하고 건전한 전체이용가 분위기</div>
+              </div>
+              <div class="gdd-pctf-card t">
+                <div class="gdd-pctf-hd">T · 과업 및 규칙 (Task)</div>
+                <div class="gdd-pctf-bd">조작(${esc(state.ctrl)}), 테마(${esc(state.theme)}), 목표(${esc(state.goal || '-')}), 점수(${esc(state.score || '-')}), 종료(${esc(state.over || '-')})</div>
+              </div>
+              <div class="gdd-pctf-card f">
+                <div class="gdd-pctf-hd">F · 출력 형식 (Format)</div>
+                <div class="gdd-pctf-bd">외부 링크 없는 단일 HTML(Canvas/SVG/이모지) · 시작→플레이→결과 3화면 · 분할화면 반응형 지원</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 04. 신산업 진로 성찰 및 회고 -->
+          <div>
+            <div class="gdd-sec-head">
+              <div class="gdd-sec-title"><span class="gdd-sec-num">04</span>신산업 진로 성찰 및 디렉터 회고</div>
+              <div class="gdd-sec-sub">게임·콘텐츠테크 진로 연계</div>
+            </div>
+            <div class="gdd-reflect">
+              <div>
+                <span class="gdd-role-tag">${rObj.title}</span>
+                <span style="font-size:10px;color:#475569;font-weight:700;margin-left:4px;">${rObj.desc}</span>
+                <div style="margin-top:4px;font-size:11px;font-weight:800;color:#1e1b4b;">
+                  “${esc(state.reflection.trim() || '직접 게임 규칙을 설계하고 플레이테스트와 밸런싱을 거쳐 나만의 첫 인디게임을 완성했습니다.')}”
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 공식 하단 인증 푸터 -->
+          <div class="gdd-footer">
+            <span>2027 중등 신산업 진로체험 · AI 인디게임 디렉터 랩 공식 산출물</span>
+            <span class="gdd-stamp">✓ 프로토타입 기획·개발 완료 인증</span>
+          </div>
+        </div>
+      `;
+
+      const cardEl = document.getElementById('gddCardImg');
+      if (cardEl && cardEl.decode) {
+        try { await cardEl.decode(); } catch {}
+      }
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      window.print();
+    }
+
+    /* ==================== EVENTS ==================== */
+    function bind() {
+      document.querySelectorAll('.step-btn').forEach(b => b.addEventListener('click', () => goStep(Number(b.dataset.step))));
+
+      [
+        ['gameTitle','title'], ['gameHero','hero'], ['gameConcept','concept'],
+        ['ruleGoal','goal'], ['ruleScore','score'], ['ruleOver','over'],
+        ['ruleSpecial','special'], ['customFix','customFix'], ['makerReflection','reflection']
+      ].forEach(([id, key]) => {
+        document.getElementById(id).addEventListener('input', e => {
+          e.target.classList.remove('invalid');
+          state[key] = e.target.value;
+          save(); renderMiniPreview(); renderPlaytest(); renderPrompts(); renderTcgCard(); renderStepperStatus();
+        });
+      });
+
+      [0,1,2].forEach(i => document.getElementById(`score${i+1}`).addEventListener('input', e => {
+        state.scores[i] = e.target.value;
+        save(); renderPlaytest(); renderPrompts(); renderTcgCard(); renderStepperStatus();
+      }));
+
+      document.getElementById('makerClass').addEventListener('input', e => { ephem.cls = e.target.value; renderTcgCard(); });
+      document.getElementById('makerName').addEventListener('input', e => { ephem.name = e.target.value; renderTcgCard(); renderStepperStatus(); });
+
+      document.querySelectorAll('[data-pledge]').forEach(el => el.addEventListener('click', () => {
+        const i = Number(el.dataset.pledge);
+        state.pledges[i] = !state.pledges[i];
+        save(); renderPledges(); renderTcgCard(); renderStepperStatus();
+      }));
+      document.getElementById('btnAfterPledge').addEventListener('click', () => {
+        if (!state.pledges.every(Boolean)) { showToast('안전한 게임 3가지 약속을 모두 체크해 주세요!'); return; }
+        goStep(2);
+      });
+
+      document.querySelectorAll('[data-bchk]').forEach(el => el.addEventListener('click', () => {
+        const i = Number(el.dataset.bchk);
+        state.buildChks[i] = !state.buildChks[i];
+        save(); renderBuildChecks(); renderTcgCard(); renderStepperStatus();
+        if (state.buildChks.every(Boolean)) showToast('🎉 축하합니다! 카드가 SR(실버) 등급으로 승급했어요!');
+      }));
+
+      document.querySelectorAll('[data-diff]').forEach(el => el.addEventListener('click', () => {
+        state.diff = el.dataset.diff; save(); renderPlaytest(); renderPrompts();
+      }));
+
+      document.getElementById('btnCopyBuild').addEventListener('click', () => copyText(buildGamePrompt(), '📋 게임 제작 프롬프트 복사 완료! 오른쪽 Gemini에 Ctrl+V →'));
+      document.getElementById('btnCopyPatch').addEventListener('click', () => copyText(buildPatchPrompt(), '⚖️ 밸런스 수정 프롬프트 복사 완료! 오른쪽 Gemini에 Ctrl+V →'));
+
+      document.getElementById('btnLogPatch').addEventListener('click', () => {
+        const ver = `v1.${state.patches.length}`;
+        const diffLabel = state.diff === 'easy' ? '난이도 상향' : state.diff === 'hard' ? '난이도 완화' : '재미 연출 강화';
+        const chips = FIX_CHIPS.filter(c => state.fixChips.includes(c.id)).map(c => c.label);
+        const parts = [diffLabel, ...chips];
+        if (state.customFix.trim()) parts.push(state.customFix.trim());
+        const now = new Date();
+        const t = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        state.patches.push({ ver, text: parts.join(' + '), time: t });
+        state.customFix = ''; document.getElementById('customFix').value = '';
+        save(); renderPlaytest(); renderPrompts(); renderTcgCard(); renderStepperStatus();
+        showToast(`✅ ${ver} 패치 기록 완료! 카드가 SSR(골드)로 승급했어요!`);
+      });
+
+      // Capture / Paste / Drag & Drop for Holographic Card
+      const strip = document.getElementById('captureStrip');
+      const fInput = document.getElementById('fileImgInput');
+      document.getElementById('btnUploadImg').addEventListener('click', () => fInput.click());
+      fInput.addEventListener('change', e => setArtFromFile(e.target.files[0]));
+      document.getElementById('btnSampleArt').addEventListener('click', generateSampleArt);
+      document.getElementById('btnClearArt').addEventListener('click', () => { ephem.artDataUrl = ''; renderTcgCard(); renderStepperStatus(); });
+      strip.addEventListener('dragover', e => { e.preventDefault(); strip.classList.add('dragover'); });
+      strip.addEventListener('dragleave', () => strip.classList.remove('dragover'));
+      strip.addEventListener('drop', e => { e.preventDefault(); strip.classList.remove('dragover'); if (e.dataTransfer.files[0]) setArtFromFile(e.dataTransfer.files[0]); });
+      document.addEventListener('paste', e => {
+        if (state.step !== 5 && document.activeElement !== strip) return;
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const it of items) {
+          if (it.type.startsWith('image/')) { e.preventDefault(); setArtFromFile(it.getAsFile()); break; }
+        }
+      });
+
+      // 3D Holographic Tilt
+      const tcgCard = document.getElementById('tcgCard');
+      tcgCard.addEventListener('mousemove', e => {
+        const r = tcgCard.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+        tcgCard.style.transform = `rotateX(${(0.5 - py) * 18}deg) rotateY(${(px - 0.5) * 20}deg) scale(1.02)`;
+        tcgCard.style.setProperty('--mx', `${px * 100}%`);
+        tcgCard.style.setProperty('--my', `${py * 100}%`);
+      });
+      tcgCard.addEventListener('mouseleave', () => { tcgCard.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)'; });
+
+      document.getElementById('btnCopyFn').addEventListener('click', () => copyText(document.getElementById('fileNameOut').textContent, '게임 HTML 파일명이 복사되었어요!'));
+      document.getElementById('btnDownloadGif').addEventListener('click', downloadTradingCardGif);
+      document.getElementById('btnPrintPdf').addEventListener('click', printReport);
+
+      document.getElementById('btnSimSplit').addEventListener('click', () => {
+        const on = document.getElementById('stage').classList.toggle('sim-split');
+        const btn = document.getElementById('btnSimSplit');
+        btn.classList.toggle('active', on);
+        btn.textContent = on ? '↔ 단독 화면으로' : '↔ 분할화면 보기';
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        if (!confirm('작성한 게임 기획과 카드를 처음부터 다시 시작할까요?')) return;
+        localStorage.removeItem(STORE_KEY);
+        state = structuredClone(INIT);
+        ephem.cls = ''; ephem.name = ''; ephem.artDataUrl = '';
+        document.getElementById('makerClass').value = '';
+        document.getElementById('makerName').value = '';
+        syncInputs(); renderAll(); goStep(0);
+        showToast('초기화가 완료되었습니다.');
+      });
+    }
+
+    function renderAll() {
+      renderGenres(); renderPlaceholders(); renderPledges(); renderDesignOptions(); renderMiniPreview();
+      renderBuildChecks(); renderPlaytest(); renderRoles(); renderTcgCard();
+      renderPrompts(); renderStepperStatus();
+    }
+
+    // URL 파라미터(?school=해봄중&grade=1-3 또는 ?class=해봄중 1-3) 자동 채움 (localStorage 미저장)
+    (() => {
+      try {
+        const q = new URLSearchParams(location.search);
+        const cls = q.get('class') || [q.get('school'), q.get('grade')].filter(Boolean).join(' ').trim();
+        if (cls) {
+          ephem.cls = cls;
+          document.getElementById('makerClass').value = cls;
+        }
+      } catch {}
+    })();
+
+    syncInputs();
+    bind();
+    renderAll();
+    goStep(state.step, true);
+  </script>
+</body>
+</html>
