@@ -684,25 +684,35 @@
     .btn-full    { width: 100%; }
     .nav-footer  { display: flex; justify-content: space-between; gap: 10px; margin-top: 2px; }
 
-    /* ===== 해봄EDU 공통 푸터 (전 단계 하단 상시 표시) ===== */
+    /* ===== 해봄EDU 공통 푸터 (전 단계 하단 상시 표시 + 패밀리 사이트 드롭업) ===== */
     .haebom-footer {
       margin-top: auto;
-      padding: 20px 16px 26px;
+      padding: 18px 18px 22px;
       border-top: 1px solid var(--line);
       background: #f8f9fc;
-      text-align: center;
       color: #475569;
+    }
+    .hb-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .hb-left {
+      min-width: 0;
+      flex: 1 1 320px;
+      text-align: left;
     }
     .hb-brand-row {
       display: flex;
       align-items: center;
-      justify-content: center;
       flex-wrap: wrap;
-      gap: 9px;
-      margin-bottom: 9px;
+      gap: 8px;
+      margin-bottom: 6px;
     }
     .hb-logo {
-      font-size: 20px;
+      font-size: 19px;
       line-height: 1;
       letter-spacing: -0.04em;
       color: #1d2939;
@@ -714,30 +724,109 @@
     .hb-logo span { font-weight: 300; letter-spacing: 0.01em; color: #334155; }
     .hb-div {
       width: 2px;
-      height: 16px;
+      height: 15px;
       background: #86d5c4;
       border-radius: 2px;
       display: inline-block;
     }
     .hb-slogan {
-      font-size: 13.2px;
+      font-size: 12.6px;
       font-weight: 850;
       color: #1f3b4d;
       letter-spacing: -0.02em;
     }
     .hb-copy {
       margin: 0;
-      font-size: 12px;
-      line-height: 1.65;
+      font-size: 11.6px;
+      line-height: 1.6;
       color: #64748b;
       font-weight: 500;
     }
     .hb-copy strong {
-      display: block;
-      margin-top: 1px;
-      font-size: 12px;
       font-weight: 800;
       color: #334155;
+      margin-left: 4px;
+    }
+
+    /* 해봄EDU 서비스 드롭업 메뉴 */
+    .hb-family {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .hb-family-btn {
+      min-width: 192px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 15px;
+      border: 1px solid #dfe4ec;
+      border-radius: 9px;
+      background: #edf0f5;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .hb-family-btn:hover { background: #e3e8f0; border-color: #cbd5e1; }
+    .hb-family-arrow {
+      font-size: 10px;
+      color: #64748b;
+      transition: transform 0.18s ease;
+    }
+    .hb-family.open .hb-family-arrow { transform: rotate(180deg); }
+
+    .hb-family-menu {
+      display: none;
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 6px);
+      min-width: 210px;
+      background: #f1f3f8;
+      border: 1px solid #d8dee9;
+      border-radius: 10px;
+      padding: 8px 0;
+      box-shadow: 0 12px 28px rgba(23, 28, 40, 0.14);
+      z-index: 60;
+      animation: dropUp 0.14s ease;
+    }
+    .hb-family.open .hb-family-menu { display: block; }
+    @keyframes dropUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hb-family-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 650;
+      color: #1f2937;
+      text-decoration: none;
+      transition: background 0.12s ease;
+    }
+    .hb-family-item:hover {
+      background: #e5e9f2;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .hb-family-item .hb-now {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--s6-soft);
+      color: var(--s6);
+      text-decoration: none !important;
+    }
+    @media (max-width: 600px) {
+      .hb-inner { flex-direction: column; align-items: stretch; }
+      .hb-left { text-align: center; }
+      .hb-brand-row { justify-content: center; }
+      .hb-family-btn { width: 100%; }
+      .hb-family-menu { left: 0; right: 0; }
     }
 
     /* ===== TOAST & GEMINI SIM ===== */
@@ -1542,17 +1631,29 @@
         </section>
       </main>
 
-      <!-- 해봄EDU 브랜드 푸터 (모든 단계 하단 상시 표시) -->
+      <!-- 해봄EDU 브랜드 푸터 + 서비스 드롭업 메뉴 (모든 단계 하단 상시 표시) -->
       <footer class="haebom-footer">
-        <div class="hb-brand-row">
-          <span class="hb-logo"><strong>해봄</strong><span>EDU</span></span>
-          <span class="hb-div" aria-hidden="true"></span>
-          <span class="hb-slogan">보고·그리고·들으며 스스로 탐구하는 멀티모달 AI·SW 교육콘텐츠</span>
+        <div class="hb-inner">
+          <div class="hb-left">
+            <div class="hb-brand-row">
+              <span class="hb-logo"><strong>해봄</strong><span>EDU</span></span>
+              <span class="hb-div" aria-hidden="true"></span>
+              <span class="hb-slogan">보고·그리고·들으며 스스로 탐구하는 멀티모달 AI·SW 교육콘텐츠</span>
+            </div>
+            <p class="hb-copy">
+              본 「AI 인디게임 디렉터 랩」 웹 앱의 디자인·구성과 교육용 콘텐츠 저작권은 해봄EDU에 있습니다.
+              <strong>(무단 복제 상업적 재배포 금지)</strong>
+            </p>
+          </div>
+
+          <div class="hb-family" id="hbFamily">
+            <div class="hb-family-menu" id="hbFamilyMenu" role="menu" aria-label="해봄EDU 콘텐츠 서비스 목록"></div>
+            <button type="button" class="hb-family-btn" id="hbFamilyBtn" aria-expanded="false" aria-haspopup="true">
+              <span>해봄EDU 콘텐츠 서비스</span>
+              <span class="hb-family-arrow" aria-hidden="true">▼</span>
+            </button>
+          </div>
         </div>
-        <p class="hb-copy">
-          본 「AI 인디게임 디렉터 랩」 웹 앱의 디자인·구성과 교육용 콘텐츠 저작권은 해봄EDU에 있습니다.
-          <strong>(무단 복제 상업적 재배포 금지)</strong>
-        </p>
       </footer>
     </div>
 
@@ -1584,6 +1685,15 @@
 
   <script>
     /* ==================== DATA ==================== */
+    // 해봄EDU 패밀리 사이트(콘텐츠 서비스) 목록 — 새 서비스 추가 시 여기만 1줄 추가하면 자동 반영됩니다.
+    const HAEBOM_SERVICES = [
+      { name: '해봄EDU 블로그', url: 'https://blog.naver.com/playhaebom' },
+      { name: '그려봄 AR', url: 'https://haebom-story-ar.playhaebom.chatgpt.site/' },
+      { name: 'Dr.프롬프트', url: 'https://dr-prompt-haebom.netlify.app/' },
+      { name: 'AI 프로덕트 랩', url: 'https://playhaebom.github.io/ai-product-lab/' },
+      { name: 'AI 인디게임 디렉터 랩', url: 'https://playhaebom.github.io/ai-game-director-lab/', current: true }
+    ];
+
     const GENRES = [
       { id: 'dodge', emoji: '🚀', tag: '순발력 · 아케이드', name: '피하기 & 먹기',
         desc: '장애물을 피하며 아이템을 모아 최고 점수를 노리는 클래식 아케이드', example: '예: 우주 쓰레기 대청소',
@@ -2882,6 +2992,28 @@
           document.getElementById('makerClass').value = cls;
         }
       } catch {}
+    })();
+
+    // 해봄EDU 콘텐츠 서비스 드롭업 메뉴 렌더링 및 토글
+    (() => {
+      const wrap = document.getElementById('hbFamily');
+      const btn = document.getElementById('hbFamilyBtn');
+      const menu = document.getElementById('hbFamilyMenu');
+      if (!wrap || !btn || !menu) return;
+      menu.innerHTML = HAEBOM_SERVICES.map(s => `
+        <a class="hb-family-item" href="${s.url}" target="_blank" rel="noopener noreferrer" role="menuitem">
+          <span>${s.name}</span>
+          ${s.current ? '<span class="hb-now">현재</span>' : ''}
+        </a>
+      `).join('');
+      const closeMenu = () => { wrap.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); };
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const isOpen = wrap.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(isOpen));
+      });
+      document.addEventListener('click', e => { if (!wrap.contains(e.target)) closeMenu(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
     })();
 
     syncInputs();
